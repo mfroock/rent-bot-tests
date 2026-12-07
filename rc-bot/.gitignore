@@ -1,0 +1,6 @@
+.env
+session.json
+venv/
+debug/
+server.log
+__pycache__/

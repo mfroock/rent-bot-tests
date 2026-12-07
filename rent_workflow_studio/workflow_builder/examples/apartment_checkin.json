@@ -1,0 +1,343 @@
+{
+  "schema_version": "1.0",
+  "name": "Apartment check-in",
+  "description": "From a ready booking to the guest paying after receiving the check-in guide.",
+  "initial_state": "created",
+  "states": [
+    {
+      "id": "created",
+      "name": "Booking created",
+      "description": "The booking exists; the guest has not said it is ready."
+    },
+    {
+      "id": "awaiting_arrival_time",
+      "name": "Waiting for arrival time",
+      "description": "We asked when the guest will arrive."
+    },
+    {
+      "id": "awaiting_arrival_and_passport",
+      "name": "Waiting for passport and arrival",
+      "description": "We need the passport photo and the guest saying they are at the property, in any order."
+    },
+    {
+      "id": "awaiting_payment",
+      "name": "Waiting for payment",
+      "description": "The guide was sent; the payment window is open."
+    },
+    {
+      "id": "payment_expired",
+      "name": "Payment expired",
+      "description": "The window closed without payment; the manager decides."
+    },
+    {
+      "id": "paid",
+      "name": "Paid",
+      "description": "Payment received in time.",
+      "terminal": true
+    },
+    {
+      "id": "cancelled",
+      "name": "Cancelled",
+      "description": "The booking was cancelled.",
+      "terminal": true
+    }
+  ],
+  "events": [
+    {
+      "id": "booking_ready",
+      "name": "Booking is ready",
+      "description": "The guest says the booking is ready.",
+      "source": "customer",
+      "match": [
+        "booking is ready",
+        "booking ready",
+        "i booked",
+        "i have booked",
+        "бронь готова",
+        "забронировал",
+        "забронировала"
+      ]
+    },
+    {
+      "id": "arrival_time_received",
+      "name": "Arrival time received",
+      "description": "The guest gave a valid arrival time.",
+      "source": "customer",
+      "match": [
+        "re:(?<!\\d)\\d{1,2}([:.]\\d{2})?(?!\\d)",
+        "o'clock",
+        "noon",
+        "midnight",
+        "morning",
+        "afternoon",
+        "evening",
+        "утром",
+        "днем",
+        "вечером",
+        "ночью"
+      ]
+    },
+    {
+      "id": "passport_received",
+      "name": "Passport photo received",
+      "description": "The guest sent a valid passport photo.",
+      "source": "customer",
+      "match": [
+        "[photo]"
+      ]
+    },
+    {
+      "id": "guest_arrived",
+      "name": "Guest is at the property",
+      "description": "The guest says they are at the property.",
+      "source": "customer",
+      "match": [
+        "i am at",
+        "i'm at",
+        "im at",
+        "i am here",
+        "i'm here",
+        "arrived",
+        "at the location",
+        "at the property",
+        "at the door",
+        "на месте",
+        "приехал",
+        "приехала",
+        "приехали",
+        "я тут",
+        "я здесь"
+      ]
+    },
+    {
+      "id": "payment_confirmed",
+      "name": "Payment confirmed",
+      "description": "The manager confirms the payment.",
+      "source": "staff"
+    },
+    {
+      "id": "payment_deadline",
+      "name": "Payment deadline reached",
+      "description": "The 7-minute payment window ended.",
+      "source": "timer"
+    },
+    {
+      "id": "manager_extends",
+      "name": "Manager extends payment",
+      "description": "The manager gives more time.",
+      "source": "staff"
+    },
+    {
+      "id": "manager_cancels",
+      "name": "Manager cancels",
+      "description": "The manager cancels the booking.",
+      "source": "staff"
+    }
+  ],
+  "guards": [
+    {
+      "id": "arrival_confirmed",
+      "description": "The guest has already said they are at the property."
+    },
+    {
+      "id": "arrival_not_confirmed",
+      "description": "The guest has not yet said they are at the property."
+    },
+    {
+      "id": "passport_present",
+      "description": "A valid passport photo is already stored."
+    },
+    {
+      "id": "passport_missing",
+      "description": "No valid passport photo is stored yet."
+    }
+  ],
+  "actions": [
+    {
+      "id": "ask_arrival_time",
+      "description": "Send the guest a message asking for the estimated arrival time."
+    },
+    {
+      "id": "request_passport",
+      "description": "Ask for a passport photo and for a message when the guest is at the property."
+    },
+    {
+      "id": "remind_passport",
+      "description": "Tell the guest the passport photo is needed before the guide can be sent."
+    },
+    {
+      "id": "send_guide_and_payment_notice",
+      "description": "Send the check-in guide file and say the guest has 7 minutes to pay; start the payment timer."
+    },
+    {
+      "id": "notify_payment_received",
+      "description": "Tell the guest the payment was received."
+    },
+    {
+      "id": "notify_payment_expired",
+      "description": "Tell the guest the time expired and alert the manager."
+    },
+    {
+      "id": "notify_extension",
+      "description": "Tell the guest the payment window was extended."
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t01",
+      "from": "created",
+      "event": "booking_ready",
+      "to": "awaiting_arrival_time",
+      "actions": [
+        "ask_arrival_time"
+      ],
+      "say": "Could you please let us know your estimated arrival time?"
+    },
+    {
+      "id": "t02",
+      "from": "awaiting_arrival_time",
+      "event": "arrival_time_received",
+      "to": "awaiting_arrival_and_passport",
+      "actions": [
+        "request_passport"
+      ],
+      "say": "Please send a photo of your passport, and let us know the exact moment you are at the property."
+    },
+    {
+      "id": "t03",
+      "from": "awaiting_arrival_and_passport",
+      "event": "passport_received",
+      "guard": "arrival_confirmed",
+      "to": "awaiting_payment",
+      "actions": [
+        "send_guide_and_payment_notice"
+      ],
+      "say": "Here is your check-in guide. [file: check-in guide]\nYou have exactly 7 minutes to complete the payment.",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t04",
+      "from": "awaiting_arrival_and_passport",
+      "event": "passport_received",
+      "guard": "arrival_not_confirmed",
+      "to": "awaiting_arrival_and_passport",
+      "say": "Thank you, the passport photo is received. Please let us know the exact moment you are at the property.",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t05",
+      "from": "awaiting_arrival_and_passport",
+      "event": "guest_arrived",
+      "guard": "passport_present",
+      "to": "awaiting_payment",
+      "actions": [
+        "send_guide_and_payment_notice"
+      ],
+      "say": "Here is your check-in guide. [file: check-in guide]\nYou have exactly 7 minutes to complete the payment.",
+      "set_facts": {
+        "arrival_confirmed": true,
+        "arrival_not_confirmed": false
+      }
+    },
+    {
+      "id": "t06",
+      "from": "awaiting_arrival_and_passport",
+      "event": "guest_arrived",
+      "guard": "passport_missing",
+      "to": "awaiting_arrival_and_passport",
+      "actions": [
+        "remind_passport"
+      ],
+      "say": "Thank you. Before we can send the check-in guide, please send a photo of your passport.",
+      "set_facts": {
+        "arrival_confirmed": true,
+        "arrival_not_confirmed": false
+      }
+    },
+    {
+      "id": "t07",
+      "from": "awaiting_payment",
+      "event": "payment_confirmed",
+      "to": "paid",
+      "actions": [
+        "notify_payment_received"
+      ],
+      "say": "Payment received. Welcome, and enjoy your stay!"
+    },
+    {
+      "id": "t08",
+      "from": "awaiting_payment",
+      "event": "payment_deadline",
+      "to": "payment_expired",
+      "actions": [
+        "notify_payment_expired"
+      ],
+      "say": "The 7-minute payment window has expired. The manager has been notified and will contact you."
+    },
+    {
+      "id": "t09",
+      "from": "payment_expired",
+      "event": "manager_extends",
+      "to": "awaiting_payment",
+      "actions": [
+        "notify_extension"
+      ],
+      "say": "The manager has extended your payment window. You have 7 more minutes to complete the payment."
+    },
+    {
+      "id": "t10",
+      "from": "created",
+      "event": "manager_cancels",
+      "to": "cancelled",
+      "say": "Your booking has been cancelled by the manager."
+    },
+    {
+      "id": "t11",
+      "from": "awaiting_arrival_time",
+      "event": "manager_cancels",
+      "to": "cancelled",
+      "say": "Your booking has been cancelled by the manager."
+    },
+    {
+      "id": "t12",
+      "from": "awaiting_arrival_and_passport",
+      "event": "manager_cancels",
+      "to": "cancelled",
+      "say": "Your booking has been cancelled by the manager."
+    },
+    {
+      "id": "t13",
+      "from": "awaiting_payment",
+      "event": "manager_cancels",
+      "to": "cancelled",
+      "say": "Your booking has been cancelled by the manager."
+    },
+    {
+      "id": "t14",
+      "from": "payment_expired",
+      "event": "manager_cancels",
+      "to": "cancelled",
+      "say": "Your booking has been cancelled by the manager."
+    }
+  ],
+  "timers": [
+    {
+      "id": "payment_window",
+      "in_state": "awaiting_payment",
+      "after_seconds": 420,
+      "event": "payment_deadline"
+    }
+  ],
+  "initial_facts": {
+    "passport_missing": true,
+    "arrival_not_confirmed": true
+  },
+  "fallback_message": "Sorry, I did not understand that. Could you please rephrase?",
+  "ai_instructions": "Be polite and brief. Do not send the check-in guide, door codes or the address before the guest is at the property and the passport photo is received. Do not confirm a payment yourself; only the manager confirms it. If the guest asks something this scenario does not cover, say that the manager will answer."
+}

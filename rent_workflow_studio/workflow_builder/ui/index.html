@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow blueprint editor</title>
+<style>
+  :root {
+    --bg: #0d2438; --grid-minor: #12344f; --grid-major: #1b4a6e;
+    --panel: #0a1b2b; --panel-line: #1d3c57; --text: #d9ecfb; --muted: #86a5bf;
+    --accent: #7cc4ff; --select: #ffd166; --ok: #6ee7a8; --warn: #f5b95a; --bad: #ff7b7b;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+         font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px;
+         background: var(--panel); border-bottom: 1px solid var(--panel-line); }
+  .brand { margin-right: 8px; letter-spacing: .04em; color: var(--accent); }
+  .sep { flex: 1; }
+  button { background: #123552; color: var(--text); border: 1px solid #2a5a82; border-radius: 6px;
+           padding: 5px 10px; cursor: pointer; font: inherit; }
+  button:hover:not(:disabled) { background: #1a4a72; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.danger { border-color: #8a3b3b; color: #ffb3b3; }
+  button.link { display: block; width: 100%; text-align: left; margin: 3px 0; background: transparent; }
+  button.primary { background: #1d6fb8; border-color: #4aa3f0; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; background: #07131f; color: var(--text); border: 1px solid #2a5a82; border-radius: 6px;
+    padding: 5px 8px; font: inherit; }
+  textarea { resize: vertical; }
+  #fileList, #templateList { width: 170px; }
+  .badge { padding: 3px 10px; border-radius: 12px; font-size: 12px; border: 1px solid var(--panel-line); }
+  .badge.ok { color: var(--ok); border-color: var(--ok); }
+  .badge.bad { color: var(--bad); border-color: var(--bad); }
+  #fileName { color: var(--muted); font-size: 12px; }
+  #main { flex: 1; display: flex; min-height: 0; }
+  #canvas { flex: 1; min-width: 0; display: block; user-select: none; cursor: grab; }
+  #panel { width: 360px; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--panel-line); padding: 10px 12px; }
+  #emulator { width: 340px; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--panel-line); min-height: 0; }
+  #emulator.hidden { display: none; }
+  #emuHead { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--panel-line); }
+  #emuHead h3 { margin: 0; flex: 1; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+  #emuState { padding: 8px 10px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--panel-line); }
+  #emuPhase { font-size: 16px; font-weight: 600; color: var(--ok); margin: 2px 0; }
+  #emuPath { margin-top: 4px; overflow-wrap: anywhere; }
+  #emuPath b { color: var(--text); font-weight: 600; }
+  #emuOpts { display: flex; gap: 14px; padding: 6px 10px; border-bottom: 1px solid var(--panel-line); font-size: 12px; }
+  #emuOpts .check { margin: 0; }
+  #emuOpts select { width: auto; padding: 2px 6px; font-size: 12px; }
+  #emuOpts { flex-wrap: wrap; }
+  .who { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 4px 2px -3px; align-self: flex-start; }
+  .who.ai { color: var(--warn); }
+  .msg.assistant.ai { border-color: var(--warn); background: #3a2f12; }
+  .fact-row { display: grid; grid-template-columns: 1fr 120px; gap: 6px; align-items: center; margin: 4px 0; font-size: 12px;
+              font-family: ui-monospace, Menlo, Consolas, monospace; }
+  body.chatmode #panel { display: none; }
+  body.chatmode #emulator { width: 46%; max-width: 760px; }
+  #emuFacts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .chip { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid #2a5a82; cursor: pointer; color: var(--muted); background: transparent; }
+  .chip.on { color: var(--ok); border-color: var(--ok); }
+  #emuLog { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .msg { max-width: 88%; padding: 6px 10px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.user { align-self: flex-end; background: #1d6fb8; }
+  .msg.assistant { align-self: flex-start; background: #123552; border: 1px solid #2a5a82; }
+  .msg img { display: block; max-width: 160px; max-height: 120px; border-radius: 6px; margin-bottom: 4px; }
+  .note { align-self: center; font-size: 11px; color: var(--muted); text-align: center; white-space: pre-wrap; }
+  .note.bad { color: var(--bad); }
+  .note.ok { color: var(--ok); }
+  #emuEvents { padding: 6px 10px; border-top: 1px solid var(--panel-line); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12px; color: var(--muted); }
+  #emuEvents button { font-size: 12px; padding: 2px 8px; }
+  #emuInput { padding: 8px 10px; border-top: 1px solid var(--panel-line); }
+  #emuThinking { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ok); }
+  #emuThinking[hidden] { display: none; }
+  #emuThinking .spin { width: 14px; height: 14px; border: 2px solid #2a5a82; border-top-color: var(--ok);
+                       border-radius: 50%; animation: emuSpin .8s linear infinite; }
+  @keyframes emuSpin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #emuThinking .spin { animation-duration: 2.4s; } }
+  #emuAttach { font-size: 12px; color: var(--warn); min-height: 0; }
+  #panel section { border-bottom: 1px solid var(--panel-line); padding: 8px 0 12px; }
+  #panel h3 { margin: 4px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+  #panel h4 { margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+  .row { display: block; margin: 6px 0; }
+  .row > span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .check input { width: auto; }
+  .hint { color: var(--muted); font-size: 12px; margin: 4px 0; }
+  .timer-row, .lib-row { display: grid; gap: 6px; margin: 6px 0; align-items: center; }
+  .timer-row { grid-template-columns: 80px 1fr auto; }
+  .lib-row { grid-template-columns: 1fr 1fr auto; }
+  .lib-row.event { grid-template-columns: 1fr 1fr 92px auto; }
+  .lib-row.guard { grid-template-columns: 1fr 1fr 1fr auto; }
+  .var-row { display: grid; grid-template-columns: 1fr 1fr 88px auto; gap: 6px; margin: 8px 0 4px; align-items: center; }
+  .var-row2 { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 4px 0; }
+  .var-row2.two { grid-template-columns: 1fr 1fr; }
+  #emuLive { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--panel-line); }
+  #emuLive .cap { text-transform: uppercase; letter-spacing: .08em; font-size: 10px; color: var(--accent); }
+  .opt-row input { padding: 2px 6px; font-size: 12px; }
+  .chip.live { border-style: dashed; cursor: default; }
+  .btn-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .problem { padding: 4px 6px; margin: 3px 0; border-left: 3px solid; font-size: 12px; cursor: pointer; }
+  .problem.error { border-color: var(--bad); }
+  .problem.warning { border-color: var(--warn); color: #e8cf9a; }
+  .problem.fine { border-color: var(--ok); color: var(--ok); cursor: default; }
+  .opt-row { display: grid; grid-template-columns: auto 1fr; gap: 6px; align-items: center; margin-top: 5px; }
+  .opt-row select { padding: 2px 6px; font-size: 12px; }
+  #problems h3 { margin-top: 14px; }
+  #assistantStatus { white-space: pre-wrap; font-size: 12px; margin-top: 6px; color: var(--muted); }
+  #assistantStatus.error { color: var(--bad); }
+
+  .node-body { fill: #123a5c; stroke: var(--accent); stroke-width: 1.5; }
+  .node.initial .node-body { stroke: var(--ok); }
+  .node.selected .node-body { stroke: var(--select); stroke-width: 3; }
+  .node.chat-fail .node-body { stroke: var(--bad); stroke-width: 3; filter: drop-shadow(0 0 7px #ff7b7b); }
+  .node.chat-silent .node-body { stroke: var(--warn); stroke-dasharray: 5 3; }
+  .node.chat-stale .fail-badge { opacity: .45; }
+  .fail-badge rect { fill: var(--bad); }
+  .fail-badge.silent rect { fill: var(--warn); }
+  .fail-badge text { fill: #1b1b1b; font-size: 11px; font-weight: 700; }
+  .review-badge rect { fill: #2f6fd6; }
+  .review-badge.receipt rect { fill: #2e9e5b; }
+  .review-badge text { fill: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
+  .chat-failure b { color: #ffb3b3; }
+  .chat-detail { margin: 0 0 8px 6px; padding: 6px; border-left: 3px solid var(--bad); background: #1d2533; font-size: 12px; }
+  .chat-detail p { margin: 3px 0; }
+  .chat-detail pre { white-space: pre-wrap; font-size: 11px; margin: 6px 0; max-height: 320px; overflow: auto; }
+  .node.active .node-body { fill: #17603c; stroke: var(--ok); stroke-width: 3; filter: drop-shadow(0 0 8px #6ee7a8); }
+  .node-inner { fill: none; stroke: var(--accent); stroke-width: 1; opacity: .8; }
+  .node-title { fill: #ffffff; font-size: 14px; font-weight: 600; }
+  .node-id { fill: var(--muted); font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .node-timer { fill: var(--warn); font-size: 11px; }
+  .node { cursor: move; }
+  .start-dot { fill: var(--ok); }
+  .start-line { stroke: var(--ok); stroke-width: 2; }
+  .handle { fill: var(--bg); stroke: var(--accent); stroke-width: 2; cursor: crosshair; opacity: 0; }
+  .node:hover .handle, .node.selected .handle { opacity: 1; }
+  .handle:hover { fill: var(--accent); }
+  .edge { cursor: pointer; }
+  .edge-line { fill: none; stroke: #9fd4ff; stroke-width: 1.6; opacity: .75; transition: opacity .12s; }
+  .edge.back .edge-line { stroke: #c9a7ff; stroke-dasharray: 7 4; }
+  .edge.stub .edge-line { stroke: #f29b9b; stroke-width: 1.4; }
+  .edge-hit { fill: none; stroke: transparent; stroke-width: 16; }
+  .edge.selected .edge-line { stroke: var(--select); stroke-width: 2.6; opacity: 1; }
+  .edge-label { fill: #e6f3ff; font-size: 11px; }
+  .edge-label-bg { fill: var(--bg); opacity: .85; }
+  .edge.selected .edge-label, .edge.selected .chip-label { fill: var(--select); }
+  .chip-label { fill: #ffd0d0; font-size: 11px; }
+  .chip-bg { fill: #3a1d26; stroke: #f29b9b; stroke-width: 1; }
+  #canvas.far .edge-label, #canvas.far .edge-label-bg { display: none; }
+  #canvas.far .edge.hl .edge-label, #canvas.far .edge.hl .edge-label-bg,
+  #canvas.far .edge.selected .edge-label, #canvas.far .edge.selected .edge-label-bg { display: inline; }
+  #canvas.focus .edge:not(.hl):not(.selected) { opacity: .12; }
+  #canvas.focus .node:not(.near):not(.selected):not(.active) { opacity: .45; }
+  .edge.hl .edge-line { opacity: 1; stroke-width: 2.4; stroke: #ffffff; }
+  .edge.hl-out .edge-line { stroke: #7fe0ff; }
+  .edge.hl .edge-label { fill: #ffffff; font-weight: 600; }
+  #btnLines.on { border-color: var(--accent); color: var(--accent); }
+  #ghost { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; display: none; pointer-events: none; }
+</style>
+</head>
+<body>
+<header id="bar">
+  <strong class="brand">WORKFLOW BLUEPRINT</strong>
+  <select id="fileList" title="Saved schemes on the server"></select>
+  <button id="btnOpen">Open</button>
+  <button id="btnNew">New</button>
+  <select id="templateList" title="Ready-made templates"></select>
+  <button id="btnTemplate" title="Open a copy of the selected template">Use template</button>
+  <button id="btnSave" class="primary">Save</button>
+  <button id="btnSaveAs">Save as</button>
+  <button id="btnDownload">Download</button>
+  <button id="btnUpload">Upload</button>
+  <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  <span id="fileName"></span>
+  <span class="sep"></span>
+  <button id="btnUndo">Undo</button>
+  <button id="btnRedo">Redo</button>
+  <button id="btnLayout" title="Arrange states left to right by distance from the initial state">Auto-layout</button>
+  <button id="btnFit">Fit view</button>
+  <button id="btnLines" title="Arrows into states that many states lead to (cancel, call the admin) are drawn as short stubs with the target's name. Turn on to draw every arrow in full."></button>
+  <button id="btnTest" title="Walk through every possible scenario of this graph and list what is broken">Test scenarios</button>
+  <button id="btnChatTest" title="Guests who write like real people (guest_phrases.json) chat with the bot through every arrow. Phases where it fails turn red.">Chat test</button>
+  <button id="btnEmu" title="Show or hide the chat">Chat</button>
+  <button id="btnChatView" title="Big chat next to the graph; hides the inspector">Chat view</button>
+  <button id="btnRestartAI" title="Unload the AI models, restart Ollama and load the models again. Use it when the AI hangs or answers badly.">Restart AI</button>
+  <span id="status" class="badge">checking</span>
+</header>
+<div id="main">
+  <svg id="canvas" role="img" aria-label="State machine graph">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M1 1 L9 5 L1 9 z" fill="#9fd4ff"/></marker>
+      <marker id="arrow-sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M1 1 L9 5 L1 9 z" fill="#ffd166"/></marker>
+      <marker id="arrow-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M1 1 L9 5 L1 9 z" fill="#6ee7a8"/></marker>
+      <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse">
+        <path d="M 20 0 V 100 M 40 0 V 100 M 60 0 V 100 M 80 0 V 100 M 0 20 H 100 M 0 40 H 100 M 0 60 H 100 M 0 80 H 100"
+              stroke="#12344f" stroke-width="1" fill="none"/>
+        <path d="M 0 0 H 100 M 0 0 V 100" stroke="#1b4a6e" stroke-width="1.5" fill="none"/>
+      </pattern>
+    </defs>
+    <rect id="bg" x="0" y="0" width="100%" height="100%" fill="url(#grid)"/>
+    <g id="viewport">
+      <g id="edges"></g>
+      <g id="nodes"></g>
+      <path id="ghost" d=""/>
+    </g>
+  </svg>
+  <aside id="emulator">
+    <div id="emuHead">
+      <h3>Chat with the bot</h3>
+      <span id="emuEngine" class="badge" title="Engine that runs the chat turns"></span>
+      <button id="emuRestart" title="Start the conversation again from the initial state">Restart</button>
+    </div>
+    <div id="emuOpts">
+      <label class="check" title="Off: only the bot answers. Helps when stuck: Qwen is called only when the bot has no rule, no text, or the step is refused. Checks every message: Qwen also checks each decision of the bot."><span>AI (Qwen):</span>
+        <select id="emuAI"><option value="">off</option><option value="help">helps when the bot is stuck</option><option value="check">checks every message</option></select></label>
+      <label class="check" title="Move the graph to the current phase after every message"><input type="checkbox" id="emuFollow" checked><span>Follow on graph</span></label>
+    </div>
+    <div id="emuState"></div>
+    <div id="emuLog"></div>
+    <div id="emuEvents"></div>
+    <div id="emuInput">
+      <div id="emuAttach"></div>
+      <textarea id="emuText" rows="2" placeholder="Write as the guest. Enter sends, Shift+Enter makes a new line."></textarea>
+      <div class="btn-row">
+        <button id="emuSend" class="primary">Send</button>
+        <button id="emuPhoto" title="Attach a photo, for example a passport">Photo</button>
+        <input type="file" id="emuFile" accept="image/*" hidden>
+        <span id="emuThinking" hidden title="The answer is being prepared. Large AI models can take a minute."><span class="spin"></span><span id="emuThinkingText">Answering...</span></span>
+      </div>
+    </div>
+  </aside>
+  <aside id="panel">
+    <section id="assistant">
+      <h3>Assistant (Qwen)</h3>
+      <textarea id="prompt" rows="4" placeholder="Change the current graph, for example: add a refund step after cancellation with a 24 hour timer. Or describe a whole business and press Generate new."></textarea>
+      <div class="btn-row">
+        <button id="btnModify" class="primary">Change with AI</button>
+        <button id="btnGenerate">Generate new</button>
+      </div>
+      <div id="assistantStatus"></div>
+    </section>
+    <section id="inspector"></section>
+    <section id="problems"></section>
+  </aside>
+</div>
+<script src="ui/model.js"></script>
+<script src="ui/app.js"></script>
+<script src="ui/chat.js"></script>
+</body>
+</html>

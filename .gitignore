@@ -1,0 +1,50 @@
+# ============================================
+# Rent bot — .gitignore (put in the repo root)
+# ============================================
+
+# --- secrets: never in history ---
+.env
+.env.*
+!.env.example
+settings.bat
+operator_chat/config.json
+rc-bot/session.json
+
+# --- personal data (guests, passports, receipts) ---
+operator_chat/data/
+operator_chat/backup/
+tester_profile/
+tester_reports/
+tester_photos/
+passport_analyzer/test_passports/*
+!passport_analyzer/test_passports/README.txt
+passport_analyzer/ground_truth.json
+receipt_analyzer/test_receipts/
+receipt_analyzer/ground_truth.json
+receipt_analyzer/eval_history.json
+rc-bot/debug/
+rc-bot/explore*.py
+
+# --- test output ---
+rent_workflow_studio/chat_test_reports/
+.pytest_cache/
+*.log
+
+# --- Python environments and caches ---
+__pycache__/
+*.pyc
+venv/
+.venv/
+pvenv/
+
+# --- generated / leftovers ---
+graphify-out/
+zas_before.json
+*.zip
+
+# --- editor / OS junk ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

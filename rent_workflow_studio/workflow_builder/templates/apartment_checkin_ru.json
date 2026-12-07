@@ -1,0 +1,343 @@
+{
+  "schema_version": "1.0",
+  "name": "Заселение в квартиру (пример)",
+  "description": "От готовой брони до оплаты после получения инструкции по заселению.",
+  "initial_state": "created",
+  "states": [
+    {
+      "id": "created",
+      "name": "Бронь создана",
+      "description": "Бронь есть, гость ещё не написал, что она готова."
+    },
+    {
+      "id": "awaiting_arrival_time",
+      "name": "Ждём время приезда",
+      "description": "Мы спросили, когда гость приедет."
+    },
+    {
+      "id": "awaiting_arrival_and_passport",
+      "name": "Ждём паспорт и приезд",
+      "description": "Нужны фото паспорта и сообщение, что гость на месте, в любом порядке."
+    },
+    {
+      "id": "awaiting_payment",
+      "name": "Ждём оплату",
+      "description": "Инструкция отправлена, идёт время на оплату."
+    },
+    {
+      "id": "payment_expired",
+      "name": "Время оплаты вышло",
+      "description": "Оплаты нет, решает менеджер."
+    },
+    {
+      "id": "paid",
+      "name": "Оплачено",
+      "description": "Оплата получена вовремя.",
+      "terminal": true
+    },
+    {
+      "id": "cancelled",
+      "name": "Отменено",
+      "description": "Бронь отменена.",
+      "terminal": true
+    }
+  ],
+  "events": [
+    {
+      "id": "booking_ready",
+      "name": "Бронь готова",
+      "description": "Гость пишет, что бронь готова.",
+      "source": "customer",
+      "match": [
+        "бронь готова",
+        "забронировал",
+        "забронировала",
+        "booking is ready",
+        "booking ready",
+        "i booked",
+        "i have booked"
+      ]
+    },
+    {
+      "id": "arrival_time_received",
+      "name": "Получено время приезда",
+      "description": "Гость назвал время приезда.",
+      "source": "customer",
+      "match": [
+        "утром",
+        "днем",
+        "вечером",
+        "ночью",
+        "re:(?<!\\d)\\d{1,2}([:.]\\d{2})?(?!\\d)",
+        "o'clock",
+        "noon",
+        "midnight",
+        "morning",
+        "afternoon",
+        "evening"
+      ]
+    },
+    {
+      "id": "passport_received",
+      "name": "Получено фото паспорта",
+      "description": "Гость прислал фото паспорта.",
+      "source": "customer",
+      "match": [
+        "[photo]"
+      ]
+    },
+    {
+      "id": "guest_arrived",
+      "name": "Гость на месте",
+      "description": "Гость пишет, что он на месте.",
+      "source": "customer",
+      "match": [
+        "на месте",
+        "приехал",
+        "приехала",
+        "приехали",
+        "я тут",
+        "я здесь",
+        "i am at",
+        "i'm at",
+        "im at",
+        "i am here",
+        "i'm here",
+        "arrived",
+        "at the location",
+        "at the property",
+        "at the door"
+      ]
+    },
+    {
+      "id": "payment_confirmed",
+      "name": "Оплата подтверждена",
+      "description": "Менеджер подтверждает оплату.",
+      "source": "staff"
+    },
+    {
+      "id": "payment_deadline",
+      "name": "Время оплаты вышло",
+      "description": "7 минут на оплату закончились.",
+      "source": "timer"
+    },
+    {
+      "id": "manager_extends",
+      "name": "Менеджер продлил время",
+      "description": "Менеджер даёт ещё время на оплату.",
+      "source": "staff"
+    },
+    {
+      "id": "manager_cancels",
+      "name": "Менеджер отменил",
+      "description": "Менеджер отменяет бронь.",
+      "source": "staff"
+    }
+  ],
+  "guards": [
+    {
+      "id": "arrival_confirmed",
+      "description": "Гость уже написал, что он на месте."
+    },
+    {
+      "id": "arrival_not_confirmed",
+      "description": "Гость ещё не написал, что он на месте."
+    },
+    {
+      "id": "passport_present",
+      "description": "Фото паспорта уже получено."
+    },
+    {
+      "id": "passport_missing",
+      "description": "Фото паспорта ещё нет."
+    }
+  ],
+  "actions": [
+    {
+      "id": "ask_arrival_time",
+      "description": "Спросить у гостя время приезда."
+    },
+    {
+      "id": "request_passport",
+      "description": "Попросить фото паспорта и сообщение, когда гость будет на месте."
+    },
+    {
+      "id": "remind_passport",
+      "description": "Напомнить, что без фото паспорта инструкцию не отправим."
+    },
+    {
+      "id": "send_guide_and_payment_notice",
+      "description": "Отправить файл с инструкцией и сказать, что на оплату 7 минут; запустить таймер оплаты."
+    },
+    {
+      "id": "notify_payment_received",
+      "description": "Сообщить гостю, что оплата получена."
+    },
+    {
+      "id": "notify_payment_expired",
+      "description": "Сообщить, что время вышло, и уведомить менеджера."
+    },
+    {
+      "id": "notify_extension",
+      "description": "Сообщить, что время на оплату продлено."
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t01",
+      "from": "created",
+      "event": "booking_ready",
+      "to": "awaiting_arrival_time",
+      "actions": [
+        "ask_arrival_time"
+      ],
+      "say": "Подскажите, пожалуйста, во сколько вы планируете приехать?"
+    },
+    {
+      "id": "t02",
+      "from": "awaiting_arrival_time",
+      "event": "arrival_time_received",
+      "to": "awaiting_arrival_and_passport",
+      "actions": [
+        "request_passport"
+      ],
+      "say": "Пришлите, пожалуйста, фото паспорта и напишите нам сразу, как только будете на месте."
+    },
+    {
+      "id": "t03",
+      "from": "awaiting_arrival_and_passport",
+      "event": "passport_received",
+      "guard": "arrival_confirmed",
+      "to": "awaiting_payment",
+      "actions": [
+        "send_guide_and_payment_notice"
+      ],
+      "say": "Вот ваша инструкция по заселению. [файл: инструкция по заселению]\nУ вас ровно 7 минут, чтобы завершить оплату.",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t04",
+      "from": "awaiting_arrival_and_passport",
+      "event": "passport_received",
+      "guard": "arrival_not_confirmed",
+      "to": "awaiting_arrival_and_passport",
+      "say": "Спасибо, фото паспорта получили. Напишите нам сразу, как только будете на месте.",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t05",
+      "from": "awaiting_arrival_and_passport",
+      "event": "guest_arrived",
+      "guard": "passport_present",
+      "to": "awaiting_payment",
+      "actions": [
+        "send_guide_and_payment_notice"
+      ],
+      "say": "Вот ваша инструкция по заселению. [файл: инструкция по заселению]\nУ вас ровно 7 минут, чтобы завершить оплату.",
+      "set_facts": {
+        "arrival_confirmed": true,
+        "arrival_not_confirmed": false
+      }
+    },
+    {
+      "id": "t06",
+      "from": "awaiting_arrival_and_passport",
+      "event": "guest_arrived",
+      "guard": "passport_missing",
+      "to": "awaiting_arrival_and_passport",
+      "actions": [
+        "remind_passport"
+      ],
+      "say": "Спасибо. Чтобы мы отправили инструкцию по заселению, пришлите, пожалуйста, фото паспорта.",
+      "set_facts": {
+        "arrival_confirmed": true,
+        "arrival_not_confirmed": false
+      }
+    },
+    {
+      "id": "t07",
+      "from": "awaiting_payment",
+      "event": "payment_confirmed",
+      "to": "paid",
+      "actions": [
+        "notify_payment_received"
+      ],
+      "say": "Оплата получена. Добро пожаловать и приятного отдыха!"
+    },
+    {
+      "id": "t08",
+      "from": "awaiting_payment",
+      "event": "payment_deadline",
+      "to": "payment_expired",
+      "actions": [
+        "notify_payment_expired"
+      ],
+      "say": "7 минут на оплату истекли. Менеджер уведомлён и свяжется с вами."
+    },
+    {
+      "id": "t09",
+      "from": "payment_expired",
+      "event": "manager_extends",
+      "to": "awaiting_payment",
+      "actions": [
+        "notify_extension"
+      ],
+      "say": "Менеджер продлил время на оплату. У вас есть ещё 7 минут."
+    },
+    {
+      "id": "t10",
+      "from": "created",
+      "event": "manager_cancels",
+      "to": "cancelled",
+      "say": "Менеджер отменил вашу бронь."
+    },
+    {
+      "id": "t11",
+      "from": "awaiting_arrival_time",
+      "event": "manager_cancels",
+      "to": "cancelled",
+      "say": "Менеджер отменил вашу бронь."
+    },
+    {
+      "id": "t12",
+      "from": "awaiting_arrival_and_passport",
+      "event": "manager_cancels",
+      "to": "cancelled",
+      "say": "Менеджер отменил вашу бронь."
+    },
+    {
+      "id": "t13",
+      "from": "awaiting_payment",
+      "event": "manager_cancels",
+      "to": "cancelled",
+      "say": "Менеджер отменил вашу бронь."
+    },
+    {
+      "id": "t14",
+      "from": "payment_expired",
+      "event": "manager_cancels",
+      "to": "cancelled",
+      "say": "Менеджер отменил вашу бронь."
+    }
+  ],
+  "timers": [
+    {
+      "id": "payment_window",
+      "in_state": "awaiting_payment",
+      "after_seconds": 420,
+      "event": "payment_deadline"
+    }
+  ],
+  "initial_facts": {
+    "passport_missing": true,
+    "arrival_not_confirmed": true
+  },
+  "fallback_message": "Извините, я вас не понял. Напишите, пожалуйста, по-другому.",
+  "ai_instructions": "Отвечай вежливо и коротко. Не отправляй инструкцию по заселению, коды и адрес, пока гость не на месте и нет фото паспорта. Не подтверждай оплату сам, это делает только менеджер. Если гость спрашивает то, чего нет в сценарии, скажи, что ответит менеджер."
+}

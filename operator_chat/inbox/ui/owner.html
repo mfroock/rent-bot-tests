@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner · Apartments</title>
+<link rel="stylesheet" href="/ui/style.css">
+<style>
+  html, body { height: 100%; }
+  body { overflow: hidden; }
+  #ow { display: flex; height: 100%; }
+  #owList { width: 320px; min-width: 260px; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--side); }
+  .ow-top { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .ow-top .search { height: 38px; }
+  #owItems { flex: 1; overflow-y: auto; padding: 6px; }
+  .ow-item { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: transparent; text-align: left; }
+  .ow-item:hover { background: var(--hover); }
+  .ow-item.on { background: var(--active); color: var(--active-text); }
+  .ow-item.on .ow-sub { color: var(--active-text); opacity: .85; }
+  .ow-item.off .ow-name { opacity: .6; }
+  .ow-name { font-weight: 600; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .ow-name span:first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ow-sub { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ow-item.general { border: 1px dashed var(--line); margin-bottom: 6px; }
+  .ow-foot { padding: 6px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  #owMain { flex: 1; min-width: 0; overflow-y: auto; background: var(--side); }
+  .ow-form { max-width: 760px; margin: 0 auto; padding: 14px 18px 40px; display: flex; flex-direction: column; gap: 12px; }
+  .ow-head { display: flex; align-items: center; gap: 8px; }
+  .ow-head h2 { flex: 1; margin: 0; font-size: 18px; min-width: 0; overflow-wrap: anywhere; }
+  .ow-form label, .ow-form .ow-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .ow-form .ow-field b { color: var(--text); font-weight: 600; font-size: 14px; }
+  .ow-form label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
+  .ow-form input[type=text], .ow-form input[type=password], .ow-form textarea, .chips { padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--input); color: var(--text); font: inherit; font-size: 15px; outline: 0; width: 100%; }
+  .ow-form textarea { resize: vertical; min-height: 70px; line-height: 1.4; }
+  .ow-form input:focus, .ow-form textarea:focus, .chips:focus-within { border-color: var(--accent); }
+  .ow-row { display: flex; gap: 12px; }
+  .ow-row > * { flex: 1; min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; cursor: text; padding: 6px 8px; }
+  .ow-form .chips input[type=text] { flex: 1; width: auto; min-width: 120px; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; padding: 3px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 12px; background: var(--hover); color: var(--text); font-size: 13.5px; max-width: 100%; overflow-wrap: anywhere; }
+  .chip button { border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; padding: 0 4px; }
+  .ow-private { border: 1px dashed var(--warn-line); border-radius: 12px; padding: 10px 12px; background: var(--warn-bg); }
+  .ow-private label { color: var(--text); }
+  .ow-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ow-btns .grow { flex: 1; }
+  .danger { border: 1px solid var(--bad); border-radius: 10px; padding: 7px 14px; background: transparent; color: var(--bad); font-weight: 600; }
+  .danger:hover { background: color-mix(in srgb, var(--bad) 10%, transparent); }
+  .ghost { border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; background: transparent; color: var(--text); font-weight: 600; }
+  .ghost:hover { background: var(--hover); }
+  .primary:disabled { opacity: .55; cursor: default; }
+  .ow-empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+  .ow-msg { font-size: 13px; min-height: 1em; }
+  .ow-msg.ok { color: var(--ok); }
+  .ow-msg.bad { color: var(--bad); }
+  .dirty-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ai); display: inline-block; }
+  #previewBody { flex: 1; overflow: auto; padding: 0 20px 20px; }
+  #previewBody h3 { margin: 10px 0 6px; font-size: 14px; color: var(--accent); }
+  .ow-warn { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--warn-bg); border: 1px solid var(--warn-line); font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
+  #owItems .ow-warn { margin-bottom: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .ow-group { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .ow-group h3 { margin: 0; font-size: 15px; }
+  .ow-group.before h3 { color: var(--accent); }
+  .ow-group.after { border-color: var(--ok); }
+  .ow-group.after h3 { color: var(--ok); }
+  #dlgPreview pre { margin: 0; padding: 12px 14px; overflow: auto; border-radius: 10px; background: var(--hover); font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #dlgPreview .hint { padding: 0 20px 10px; }
+  .ow-form.wide { max-width: 1100px; }
+  .ow-tab { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; background: transparent; color: var(--text); font-size: 13px; }
+  .ow-tab.on { background: var(--active); color: var(--active-text); border-color: transparent; }
+  .ow-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ow-table th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .ow-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  .ow-table tbody tr { cursor: pointer; }
+  .ow-table tbody tr:hover { background: var(--hover); }
+  .ow-table tr.off td { opacity: .65; }
+  .ow-table .st { font-size: 12px; color: var(--muted); }
+  .ow-fill { display: inline-block; min-width: 34px; text-align: center; padding: 1px 8px; border-radius: 999px; background: var(--warn-bg); border: 1px solid var(--warn-line); font-size: 12.5px; }
+  .ow-fill.full { background: transparent; border-color: var(--ok); color: var(--ok); }
+  .ow-fill.none { border-color: var(--bad); color: var(--bad); background: transparent; }
+  .ow-miss { color: var(--bad); font-size: 13px; }
+  .ow-ok { color: var(--ok); font-size: 13px; }
+  .ow-act { white-space: nowrap; text-align: right; }
+  .ghost.small { padding: 4px 10px; font-size: 13px; }
+  @media (max-width: 760px) {
+    .ow-table thead { display: none; }
+    .ow-table, .ow-table tbody, .ow-table tr, .ow-table td { display: block; width: 100%; }
+    .ow-table tr { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; padding: 4px 0; }
+    .ow-table td { border: 0; padding: 4px 12px; display: flex; gap: 8px; }
+    .ow-table td[data-l]::before { content: attr(data-l); color: var(--muted); font-size: 12px; min-width: 110px; flex: none; }
+    .ow-cell { flex: 1; min-width: 0; }
+    .ow-table .ow-sub { white-space: normal; }
+    .ow-act { text-align: left; }
+  }
+  .qw-body { flex: 1; overflow: auto; padding: 0 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+  #qwenPrompt { min-height: 80px; resize: vertical; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--input); color: var(--text); font: inherit; font-size: 15px; outline: 0; }
+  #qwenPrompt:focus { border-color: var(--accent); }
+  .qw-answer { padding: 10px 12px; border-radius: 10px; background: var(--hover); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .qw-change { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 13.5px; }
+  .qw-change b { font-size: 14px; }
+  .qw-field { display: grid; grid-template-columns: 120px 1fr; gap: 6px; margin-top: 4px; }
+  .qw-field .k { color: var(--muted); }
+  .qw-old { text-decoration: line-through; color: var(--bad); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .qw-new { color: var(--ok); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .qw-h { margin: 8px 0 0; font-size: 14px; }
+  .qw-snap { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .qw-snap .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qw-del { margin: 0; padding-left: 20px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  @media (max-width: 600px) { .qw-field { grid-template-columns: 1fr; } .qw-body { padding: 0 16px 16px; } }
+  #owLock { max-width: 360px; margin: 12vh auto 0; padding: 0 18px; }
+  #ow[hidden], #owLock[hidden] { display: none; }
+  #owBack { display: none; }
+  @media (max-width: 760px) {
+    #owList { width: 100%; min-width: 0; border-right: 0; }
+    #owMain { display: none; }
+    body.editing #owList { display: none; }
+    body.editing #owMain { display: block; }
+    #owBack { display: grid; }
+    .ow-row { flex-direction: column; gap: 12px; }
+    .ow-form { padding: 10px 12px 40px; }
+  }
+</style>
+</head>
+<body>
+<div id="ow" hidden>
+  <aside id="owList">
+    <div class="ow-top">
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+        <input id="owSearch" type="search" placeholder="Search apartments" autocomplete="off"></div>
+      <button id="owQwen" class="ghost" title="Change apartments with a prompt (Qwen), roll back">✦ Qwen</button>
+      <button id="owAdd" class="primary" title="Add an apartment">+ Add</button>
+    </div>
+    <div id="owItems"></div>
+    <div class="ow-foot"><span id="owCount"></span><button id="owPwBtn" class="text-btn">Owner password</button></div>
+  </aside>
+  <main id="owMain"><div class="ow-empty">Choose an apartment on the left, or press <b>+ Add</b>.</div></main>
+</div>
+
+<div id="owLock" hidden>
+  <form id="owLockForm" class="ow-form">
+    <h2 style="margin:0;font-size:19px">Owner page</h2>
+    <p class="hint">This page is protected. Type the owner password.</p>
+    <label>Password<input id="owLockPw" type="password" autocomplete="current-password"></label>
+    <p id="owLockErr" class="error"></p>
+    <div class="ow-btns"><span class="grow"></span><button class="primary">Open</button></div>
+  </form>
+</div>
+
+<dialog id="dlgPreview" class="wide">
+  <div class="json-head">
+    <h2 id="previewTitle">What the AI sees</h2>
+    <button id="previewCopy" class="text-btn">Copy</button>
+    <button id="previewClose" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p class="hint" id="previewHint"></p>
+  <div id="previewBody"></div>
+</dialog>
+
+<dialog id="dlgPw">
+  <form method="dialog" id="formPw">
+    <h2>Owner password</h2>
+    <p class="hint">With a password, this page asks for it once per browser tab, and nobody without it can read or change the apartments (door codes, Wi-Fi). Operators can still choose a chat's apartment. Leave empty to remove the password.</p>
+    <label>New password<input id="pwNew" type="password" autocomplete="new-password"></label>
+    <label>Repeat it<input id="pwNew2" type="password" autocomplete="new-password"></label>
+    <p id="pwErr" class="error"></p>
+    <div class="dlg-btns"><button value="cancel" class="text-btn">Cancel</button><button value="default" class="primary">Save password</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgAskPw">
+  <form id="formAskPw">
+    <h2>Owner password</h2>
+    <p class="hint" id="askPwMsg"></p>
+    <label>Password<input id="askPw" type="password" autocomplete="current-password"></label>
+    <div class="dlg-btns"><button type="button" id="askPwCancel" class="text-btn">Cancel</button><button type="submit" class="primary">OK</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgQwen" class="wide" aria-labelledby="qwenTitle">
+  <div class="json-head">
+    <h2 id="qwenTitle">✦ Qwen: change apartments with a prompt</h2>
+    <button id="qwenClose" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="qw-body">
+    <p class="hint">Write what to add or change, e.g. «Добавь квартиру Ленина 17 кв 5, wifi Home / 12345678» or «Во всех квартирах добавь в правила: тишина после 23:00». Changes are saved at once; every change can be rolled back below. Qwen never deletes: a delete always asks you first.</p>
+    <textarea id="qwenPrompt" maxlength="4000" placeholder="Что изменить в квартирах?"></textarea>
+    <div class="ow-btns"><span class="muted qw-tip">Ctrl+Enter to run</span><span class="grow"></span><button id="qwenRun" class="primary">Run</button></div>
+    <div id="qwenOut" aria-live="polite"></div>
+    <h3 class="qw-h">Rollback points</h3>
+    <div id="qwenHistory"></div>
+  </div>
+</dialog>
+
+<dialog id="dlgDelete" aria-labelledby="delTitle">
+  <form method="dialog">
+    <h2 id="delTitle">Confirm delete</h2>
+    <p class="hint" id="delWhy"></p>
+    <ul id="delList" class="qw-del"></ul>
+    <p class="hint">A copy is kept first, so it can be rolled back.</p>
+    <div class="dlg-btns"><button value="deny" class="ghost" id="delDeny">Deny</button><button value="confirm" class="danger" id="delConfirm">Delete</button></div>
+  </form>
+</dialog>
+
+<script src="/ui/owner.js"></script>
+<script src="/ui/qwen.js"></script>
+</body>
+</html>

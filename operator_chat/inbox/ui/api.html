@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API · Swagger</title>
+<link rel="stylesheet" href="/ui/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css">
+<style>
+  html, body { height: 100%; }
+  body { overflow-y: auto; background: var(--side); }
+  .api-wrap { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+  .api-ask { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--popup); display: flex; flex-direction: column; gap: 8px; }
+  .api-ask h2 { margin: 0; font-size: 16px; }
+  .api-ask .row { display: flex; gap: 8px; }
+  .api-ask textarea { flex: 1; min-height: 44px; resize: vertical; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--input); color: var(--text); font: inherit; font-size: 15px; outline: 0; }
+  .api-ask textarea:focus { border-color: var(--accent); }
+  .api-hints { display: flex; flex-wrap: wrap; gap: 6px; }
+  .api-hints button { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: transparent; color: var(--text); font-size: 12.5px; }
+  .api-hints button:hover { background: var(--hover); }
+  #apiAnswer { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
+  #apiAnswer:empty { display: none; }
+  #apiAnswer pre { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background: var(--hover); overflow-x: auto; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre; }
+  .api-docs { border-radius: 14px; background: #fff; color: #3b4151; padding: 4px 0; overflow: hidden; }
+  .api-docs .swagger-ui .info { margin: 18px 0; }
+  .api-docs .swagger-ui .scheme-container { box-shadow: none; padding: 8px 0; }
+  .api-fallback { padding: 14px 18px; }
+  .api-fallback h3 { margin: 14px 0 6px; }
+  .api-fallback code { font: 13px ui-monospace, Menlo, Consolas, monospace; }
+  .api-fallback .m { display: inline-block; min-width: 58px; font-weight: 700; }
+  .muted { color: var(--muted); font-size: 13px; }
+  @media (max-width: 600px) { .api-wrap { padding: 10px 16px 40px; } .api-ask .row { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="api-wrap">
+  <section class="api-ask" aria-labelledby="askTitle">
+    <h2 id="askTitle">Ask Qwen about my app</h2>
+    <div class="muted">For example "is there a method to send a message to a guest?". Qwen reads the list below and answers with the method and an example.</div>
+    <div class="row">
+      <textarea id="apiQ" placeholder="Есть ли метод, чтобы изменить квартиру? Покажи пример" maxlength="4000"></textarea>
+      <button id="apiAsk" class="primary">Ask</button>
+    </div>
+    <div class="api-hints" id="apiHints"></div>
+    <div id="apiAnswer" aria-live="polite"></div>
+  </section>
+  <section class="api-docs"><div id="swagger"></div></section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+<script src="/ui/api.js"></script>
+</body>
+</html>

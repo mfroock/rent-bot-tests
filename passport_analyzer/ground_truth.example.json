@@ -1,0 +1,18 @@
+{
+  "passport_1.jpg": {
+    "expected_status": "success",
+    "fields": {
+      "last_name": "Иванов",
+      "first_name": "Иван",
+      "middle_name": "Иванович",
+      "birth_date": "01.01.1990",
+      "birth_place": "ГОР. МОСКВА",
+      "gender": "М",
+      "series": "4510",
+      "number": "123456",
+      "issue_date": "15.02.2010",
+      "department_code": "770-001"
+    },
+    "note": "null = this field is not checked"
+  }
+}

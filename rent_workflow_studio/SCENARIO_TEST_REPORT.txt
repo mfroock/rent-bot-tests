@@ -1,0 +1,609 @@
+SCENARIO TEST REPORT for schemes/zaselenie.json (your logic_fix_n4.json made to run as a bot)
+Bot only, no AI. Made by: python -m workflow_builder test schemes/zaselenie.json
+
+PART 1. EVERY SITUATION
+Situations checked: 274
+Phases reached: 64 of 64.  Arrows taken: 107 of 107.
+Variations of the live conditions: 4 (from 21 combinations of the live data)
+  1. Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15  ->  true: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+  2. Количество суток = 1; День недели заезда = пятница; Час сейчас = 15  ->  true: arrival_not_confirmed, arrival_weekend, passport_missing, receipt_missing, stay_one_night
+  3. Количество суток = 2; День недели заезда = понедельник; Час сейчас = 15  ->  true: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_two_plus
+  4. Количество суток = 2; День недели заезда = пятница; Час сейчас = 15  ->  true: arrival_not_confirmed, arrival_weekend, passport_missing, receipt_missing, stay_two_plus
+Shortest way to 'Отменено': booking_ready → manager_cancels
+Shortest way to 'Заселение завершено': immediate_payment → arrival_time_received → guest_on_site → only_receipt_sent → payment_check_failed → admin_resolved_payment → no_more_questions → stay_completed_event
+warning [no_rules] In phase 'new_state' (Ждём гостя) the customer event 'basic_question_while_waiting' (basic_question_while_waiting) has no "Guest says" rules: the bot cannot recognise it by itself.
+warning [no_rules] In phase 'new_state' (Ждём гостя) the customer event 'non_basic_question_while_waiting' (non_basic_question_while_waiting) has no "Guest says" rules: the bot cannot recognise it by itself.
+warning [rule_conflict] In phase 'new_state_5' (Паспорт и предоплата) the message "a photo without text" matches both 'only_passport_sent' and 'only_receipt_sent': the bot cannot choose.
+warning [no_rules] In phase 'new_state_19' (Появились вопросы) the customer event 'basic' (basic) has no "Guest says" rules: the bot cannot recognise it by itself.
+warning [no_rules] In phase 'new_state_19' (Появились вопросы) the customer event 'non_basic' (non_basic) has no "Guest says" rules: the bot cannot recognise it by itself.
+warning [no_rules] In phase 'new_state_26' (Нет (больше вопросов)) the customer event 'item_2' (ждать вопроса) has no "Guest says" rules: the bot cannot recognise it by itself.
+warning [silent] After the guest's message, arrow 't21' (Ждём гостя → Базовые вопросы (ожидание)) sends no bot text.
+warning [silent] After the guest's message, arrow 't9' (Есть вопросы (free time) → Базовые вопросы) sends no bot text.
+warning [silent] After the guest's message, arrow 't81' (Появились вопросы → Базовые) sends no bot text.
+
+PART 2. TEST CHATS: 16 of 16 ended as expected. Together they take every arrow.
+GUEST = a message written as the customer. [staff]/[system]/[timer] = an event the customer does not do.
+[by hand] = a customer step the bot has no rule for (it needs the AI or the Simulate button).
+
+--- Chat 1. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: бронь готова
+    BOT: Здравствуйте! Ваша бронь на 1 сут. подтверждена, сейчас действует время бесплатной отмены. У вас есть вопросы по бронированию?
+    (phase: Время бесплатной отмены)
+GUEST: есть вопрос
+    BOT: Задайте, пожалуйста, ваш вопрос.
+    (phase: Есть вопросы (free time))
+GUEST: ?
+    (phase: Базовые вопросы)
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты.
+    (phase: Паспорт и предоплата)
+[staff] manager_cancels
+    BOT: Бронирование отменено.
+    (phase: Отменено)
+RESULT: OK, ended in 'Отменено'
+
+--- Chat 2. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+[by hand] basic_question_while_waiting
+    (phase: Базовые вопросы (ожидание))
+[staff] question_answered_while_waiting
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты.
+    (phase: Паспорт и предоплата)
+GUEST: паспорт и чек
+    BOT: Паспорт и чек получили, проверяем.
+    (phase: Проверка паспорта (passport_reader))
+[staff] passport_reader_passed
+    BOT: Проверяем оплату, это займёт пару минут.
+    (phase: Проверка оплаты)
+[staff] payment_check_passed
+    BOT: Вот ваша инструкция по заселению. [файл: инструкция по заселению]
+    (phase: Инструкция по заселению)
+GUEST: получил
+    BOT: Остались ли у вас вопросы?
+    (phase: Вопросы)
+GUEST: есть вопрос
+    BOT: Задайте, пожалуйста, ваш вопрос.
+    (phase: Появились вопросы)
+[by hand] basic
+    (phase: Базовые)
+[staff] answer_question
+    (phase: Ответить)
+[staff] questions_left
+    BOT: Остались ли у вас ещё вопросы?
+    (phase: Остались вопросы)
+GUEST: нет вопросов
+    BOT: Хорошо! Если появятся вопросы, пишите.
+    (phase: Нет (больше вопросов))
+[by hand] ждать вопроса
+    BOT: Задайте, пожалуйста, ваш вопрос.
+    (phase: Появились вопросы)
+[by hand] non_basic
+    BOT: Ваш вопрос передан администратору, он скоро ответит.
+    (phase: Админ (небазовые))
+[staff] admin_answered
+    (phase: Ответить)
+[staff] questions_left
+    BOT: Остались ли у вас ещё вопросы?
+    (phase: Остались вопросы)
+GUEST: да
+    BOT: Слушаю вас.
+    (phase: Да (есть ещё))
+[staff] continue_answering
+    (phase: Ответить)
+[staff] questions_left
+    BOT: Остались ли у вас ещё вопросы?
+    (phase: Остались вопросы)
+GUEST: нет вопросов
+    BOT: Хорошо! Если появятся вопросы, пишите.
+    (phase: Нет (больше вопросов))
+[staff] stay_completed_event
+    BOT: Приятного отдыха! Если что-то понадобится, пишите.
+    (phase: Заселение завершено)
+RESULT: OK, ended in 'Заселение завершено'
+
+--- Chat 3. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: бронь готова
+    BOT: Здравствуйте! Ваша бронь на 1 сут. подтверждена, сейчас действует время бесплатной отмены. У вас есть вопросы по бронированию?
+    (phase: Время бесплатной отмены)
+GUEST: нет вопросов
+    BOT: Отлично. Тогда переходим к оплате бронирования.
+    (phase: Нет вопросов — к оплате)
+[staff] proceed_to_payment
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+[by hand] non_basic_question_while_waiting
+    BOT: Ваш вопрос передан администратору, он скоро ответит.
+    (phase: Админ (ожидание))
+[staff] admin_answered
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты.
+    (phase: Паспорт и предоплата)
+GUEST: паспорт
+    BOT: Паспорт получили, проверяем.
+    (phase: Проверка паспорта (passport_reader))
+[staff] passport_reader_passed
+    BOT: Паспорт прошёл проверку. Пришлите, пожалуйста, чек об оплате.
+    (phase: Паспорт ок, ждём чек)
+GUEST: чек
+    BOT: Проверяем оплату, это займёт пару минут.
+    (phase: Проверка оплаты)
+[staff] payment_check_failed
+    BOT: К сожалению, чек не прошёл проверку.
+    BOT: Ваш вопрос передан администратору, он скоро ответит.
+    (phase: Перевод на администратора)
+[staff] admin_resolved_payment
+    BOT: Оплата получена, спасибо!
+    BOT: Остались ли у вас вопросы?
+    (phase: Вопросы)
+GUEST: нет вопросов
+    BOT: Хорошо! Если появятся вопросы, пишите.
+    (phase: Нет (больше вопросов))
+[staff] stay_completed_event
+    BOT: Приятного отдыха! Если что-то понадобится, пишите.
+    (phase: Заселение завершено)
+RESULT: OK, ended in 'Заселение завершено'
+
+--- Chat 4. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: бронь готова
+    BOT: Здравствуйте! Ваша бронь на 1 сут. подтверждена, сейчас действует время бесплатной отмены. У вас есть вопросы по бронированию?
+    (phase: Время бесплатной отмены)
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты.
+    (phase: Паспорт и предоплата)
+GUEST: чек
+    BOT: Чек получили.
+    BOT: Проверяем оплату, это займёт пару минут.
+    (phase: Проверка оплаты)
+[staff] payment_check_passed
+    BOT: Оплата подтверждена. Пришлите, пожалуйста, фото паспорта.
+    (phase: Чек ок, ждём паспорт)
+GUEST: [photo] 
+    BOT: Спасибо, паспорт получили. Проверяем, это займёт пару минут.
+    (phase: passport_reader (2+ суток))
+[staff] passport_reader_passed
+    BOT: Вот ваша инструкция по заселению. [файл: инструкция по заселению]
+    (phase: Инструкция по заселению)
+GUEST: получил
+    BOT: Остались ли у вас вопросы?
+    (phase: Вопросы)
+GUEST: нет вопросов
+    BOT: Хорошо! Если появятся вопросы, пишите.
+    (phase: Нет (больше вопросов))
+[staff] stay_completed_event
+    BOT: Приятного отдыха! Если что-то понадобится, пишите.
+    (phase: Заселение завершено)
+RESULT: OK, ended in 'Заселение завершено'
+
+--- Chat 5. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: бронь готова
+    BOT: Здравствуйте! Ваша бронь на 1 сут. подтверждена, сейчас действует время бесплатной отмены. У вас есть вопросы по бронированию?
+    (phase: Время бесплатной отмены)
+[staff] manager_cancels
+    BOT: Бронирование отменено.
+    (phase: Отменено)
+RESULT: OK, ended in 'Отменено'
+
+--- Chat 6. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: бронь готова
+    BOT: Здравствуйте! Ваша бронь на 1 сут. подтверждена, сейчас действует время бесплатной отмены. У вас есть вопросы по бронированию?
+    (phase: Время бесплатной отмены)
+GUEST: есть вопрос
+    BOT: Задайте, пожалуйста, ваш вопрос.
+    (phase: Есть вопросы (free time))
+GUEST: нет вопросов
+    BOT: Хорошо. Тогда переходим к оплате бронирования.
+    (phase: Нет вопросов (free time))
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты.
+    (phase: Паспорт и предоплата)
+[staff] remind_passport
+    BOT: Напоминаем: пришлите, пожалуйста, фото паспорта.
+    (phase: Не скинул паспорт)
+[staff] remind_passport
+    BOT: Паспорт прошёл проверку. Пришлите, пожалуйста, чек об оплате.
+    (phase: Паспорт ок, ждём чек)
+[staff] remind_receipt
+    BOT: Напоминаем: пришлите, пожалуйста, чек об оплате.
+    (phase: Не скинул чек)
+[staff] remind_receipt
+    BOT: Оплата подтверждена. Пришлите, пожалуйста, фото паспорта.
+    (phase: Чек ок, ждём паспорт)
+[staff] remind_passport
+    BOT: Напоминаем: пришлите, пожалуйста, фото паспорта.
+    (phase: Не скинул паспорт)
+[staff] remind_passport
+    BOT: Паспорт прошёл проверку. Пришлите, пожалуйста, чек об оплате.
+    (phase: Паспорт ок, ждём чек)
+GUEST: чек
+    BOT: Проверяем оплату, это займёт пару минут.
+    (phase: Проверка оплаты)
+[staff] payment_check_failed
+    BOT: К сожалению, чек не прошёл проверку.
+    BOT: Ваш вопрос передан администратору, он скоро ответит.
+    (phase: Перевод на администратора)
+[staff] admin_resolved_extend
+    BOT: У вас ровно 7 минут, чтобы завершить оплату.
+    (phase: Ожидание оплаты 7 минут)
+[staff] payment_confirmed
+    BOT: Оплата получена, спасибо!
+    BOT: Остались ли у вас вопросы?
+    (phase: Вопросы)
+GUEST: нет вопросов
+    BOT: Хорошо! Если появятся вопросы, пишите.
+    (phase: Нет (больше вопросов))
+[staff] stay_completed_event
+    BOT: Приятного отдыха! Если что-то понадобится, пишите.
+    (phase: Заселение завершено)
+RESULT: OK, ended in 'Заселение завершено'
+
+--- Chat 7. Live conditions: Количество суток = 1; День недели заезда = пятница; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekend, passport_missing, receipt_missing, stay_one_night
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты.
+    (phase: Паспорт и предоплата)
+[staff] remind_receipt
+    BOT: Напоминаем: пришлите, пожалуйста, чек об оплате.
+    (phase: Не скинул чек)
+[staff] remind_receipt
+    BOT: Оплата подтверждена. Пришлите, пожалуйста, фото паспорта.
+    (phase: Чек ок, ждём паспорт)
+GUEST: [photo] 
+    BOT: Спасибо, паспорт получили. Проверяем, это займёт пару минут.
+    (phase: passport_reader (2+ суток))
+[staff] passport_reader_passed
+    BOT: Паспорт прошёл проверку, спасибо!
+    BOT: Напишите нам, как только приедете, и мы отправим инструкцию по заселению.
+    (phase: Ожидание когда гость приедет)
+GUEST: ?
+    BOT: Инструкцию по заселению мы отправим, как только вы приедете.
+    BOT: Напишите нам, как только приедете, и мы отправим инструкцию по заселению.
+    (phase: Ожидание когда гость приедет)
+GUEST: на месте
+    BOT: Вот ваша инструкция по заселению. [файл: инструкция по заселению]
+    BOT: У вас ровно 7 минут, чтобы завершить оплату.
+    (phase: Ожидание оплаты 7 минут)
+[timer] payment_deadline
+    BOT: Время на оплату истекло, оплата не поступила.
+    (phase: Вы не оплатили)
+GUEST: оплатил
+    BOT: Спасибо, проверяем вашу оплату.
+    (phase: Оплата после дедлайна получена)
+[staff] payment_confirmed
+    BOT: Оплата получена, спасибо!
+    BOT: Остались ли у вас вопросы?
+    (phase: Вопросы)
+GUEST: нет вопросов
+    BOT: Хорошо! Если появятся вопросы, пишите.
+    (phase: Нет (больше вопросов))
+[staff] stay_completed_event
+    BOT: Приятного отдыха! Если что-то понадобится, пишите.
+    (phase: Заселение завершено)
+RESULT: OK, ended in 'Заселение завершено'
+
+--- Chat 8. Live conditions: Количество суток = 2; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_two_plus
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Пришлите, пожалуйста, фото паспорта.
+    (phase: Ждём паспорт)
+GUEST: [photo] 
+    BOT: Спасибо, паспорт получили. Проверяем, это займёт пару минут.
+    (phase: passport_reader (2+ суток))
+[staff] passport_reader_failed_blurry
+    BOT: К сожалению, фото паспорта получилось нечётким.
+    BOT: Пришлите, пожалуйста, более чёткое фото паспорта.
+    (phase: Ждём более чёткое фото)
+GUEST: [photo] 
+    BOT: Спасибо, проверяем фото ещё раз.
+    (phase: Повторная проверка паспорта)
+[staff] passport_reader_second_passed
+    BOT: Паспорт прошёл проверку, спасибо!
+    BOT: Напишите нам, как только приедете, и мы отправим инструкцию по заселению.
+    (phase: Ожидание когда гость приедет)
+GUEST: на месте
+    BOT: Вот ваша инструкция по заселению. [файл: инструкция по заселению]
+    BOT: У вас ровно 7 минут, чтобы завершить оплату.
+    (phase: Ожидание оплаты 7 минут)
+[timer] payment_deadline
+    BOT: Время на оплату истекло, оплата не поступила.
+    (phase: Вы не оплатили)
+GUEST: претензия
+    BOT: Нам жаль, что так получилось.
+    BOT: Ваш вопрос передан администратору, он скоро ответит.
+    (phase: Перевод на администратора)
+[staff] admin_approved_passport
+    BOT: Паспорт прошёл проверку, спасибо!
+    BOT: Напишите нам, как только приедете, и мы отправим инструкцию по заселению.
+    (phase: Ожидание когда гость приедет)
+GUEST: на месте
+    BOT: Вот ваша инструкция по заселению. [файл: инструкция по заселению]
+    BOT: У вас ровно 7 минут, чтобы завершить оплату.
+    (phase: Ожидание оплаты 7 минут)
+[timer] payment_deadline
+    BOT: Время на оплату истекло, оплата не поступила.
+    (phase: Вы не оплатили)
+[staff] escalate_to_admin
+    BOT: Ваш вопрос передан администратору, он скоро ответит.
+    (phase: Перевод на администратора)
+[staff] admin_resolved_cancel
+    BOT: Бронирование отменено.
+    (phase: Отменено)
+RESULT: OK, ended in 'Отменено'
+
+--- Chat 9. Live conditions: Количество суток = 2; День недели заезда = пятница; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekend, passport_missing, receipt_missing, stay_two_plus
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Пришлите, пожалуйста, фото паспорта.
+    (phase: Ждём паспорт)
+GUEST: не отправлю
+    BOT: Напоминаем: без фото паспорта мы не сможем отправить инструкцию по заселению.
+    BOT: Пришлите, пожалуйста, фото паспорта.
+    (phase: Ждём паспорт)
+[timer] passport_timeout
+    BOT: Мы не получили фото паспорта вовремя.
+    (phase: Таймаут ожидания паспорта)
+[timer] passport_timeout_event
+    BOT: Бронирование отменено.
+    (phase: Отменено)
+RESULT: OK, ended in 'Отменено'
+
+--- Chat 10. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: бронь готова
+    BOT: Здравствуйте! Ваша бронь на 1 сут. подтверждена, сейчас действует время бесплатной отмены. У вас есть вопросы по бронированию?
+    (phase: Время бесплатной отмены)
+GUEST: есть вопрос
+    BOT: Задайте, пожалуйста, ваш вопрос.
+    (phase: Есть вопросы (free time))
+GUEST: ?
+    (phase: Базовые вопросы)
+GUEST: отказываюсь
+    BOT: Бронирование отменено.
+    (phase: Отменено)
+RESULT: OK, ended in 'Отменено'
+
+--- Chat 11. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты.
+    (phase: Паспорт и предоплата)
+GUEST: паспорт и чек
+    BOT: Паспорт и чек получили, проверяем.
+    (phase: Проверка паспорта (passport_reader))
+[staff] passport_reader_failed_blurry
+    BOT: Пришлите, пожалуйста, более чёткое фото паспорта.
+    (phase: Ждём более чёткое фото)
+GUEST: [photo] 
+    BOT: Спасибо, проверяем фото ещё раз.
+    (phase: Повторная проверка паспорта)
+[staff] passport_reader_second_passed
+    BOT: Вот ваша инструкция по заселению. [файл: инструкция по заселению]
+    (phase: Инструкция по заселению)
+GUEST: получил
+    BOT: Остались ли у вас вопросы?
+    (phase: Вопросы)
+GUEST: нет вопросов
+    BOT: Хорошо! Если появятся вопросы, пишите.
+    (phase: Нет (больше вопросов))
+[staff] stay_completed_event
+    BOT: Приятного отдыха! Если что-то понадобится, пишите.
+    (phase: Заселение завершено)
+RESULT: OK, ended in 'Заселение завершено'
+
+--- Chat 12. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты.
+    (phase: Паспорт и предоплата)
+GUEST: паспорт и чек
+    BOT: Паспорт и чек получили, проверяем.
+    (phase: Проверка паспорта (passport_reader))
+[staff] passport_reader_failed_minor
+    BOT: К сожалению, мы заселяем только гостей старше 18 лет.
+    BOT: Бронирование отменено.
+    (phase: Отменено)
+RESULT: OK, ended in 'Отменено'
+
+--- Chat 13. Live conditions: Количество суток = 2; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_two_plus
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Пришлите, пожалуйста, фото паспорта.
+    (phase: Ждём паспорт)
+GUEST: [photo] 
+    BOT: Спасибо, паспорт получили. Проверяем, это займёт пару минут.
+    (phase: passport_reader (2+ суток))
+[staff] passport_reader_failed_minor
+    BOT: К сожалению, мы заселяем только гостей старше 18 лет.
+    BOT: Бронирование отменено.
+    (phase: Отменено)
+RESULT: OK, ended in 'Отменено'
+
+--- Chat 14. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты.
+    (phase: Паспорт и предоплата)
+GUEST: паспорт и чек
+    BOT: Паспорт и чек получили, проверяем.
+    (phase: Проверка паспорта (passport_reader))
+[staff] passport_reader_failed_blurry
+    BOT: Пришлите, пожалуйста, более чёткое фото паспорта.
+    (phase: Ждём более чёткое фото)
+GUEST: [photo] 
+    BOT: Спасибо, проверяем фото ещё раз.
+    (phase: Повторная проверка паспорта)
+[staff] passport_reader_second_failed
+    BOT: К сожалению, фото снова не прошло проверку.
+    BOT: Ваш вопрос передан администратору, он скоро ответит.
+    (phase: Перевод на администратора)
+[staff] admin_approved_passport
+    BOT: Вот ваша инструкция по заселению. [файл: инструкция по заселению]
+    (phase: Инструкция по заселению)
+GUEST: получил
+    BOT: Остались ли у вас вопросы?
+    (phase: Вопросы)
+GUEST: нет вопросов
+    BOT: Хорошо! Если появятся вопросы, пишите.
+    (phase: Нет (больше вопросов))
+[staff] stay_completed_event
+    BOT: Приятного отдыха! Если что-то понадобится, пишите.
+    (phase: Заселение завершено)
+RESULT: OK, ended in 'Заселение завершено'
+
+--- Chat 15. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты.
+    (phase: Паспорт и предоплата)
+GUEST: паспорт и чек
+    BOT: Паспорт и чек получили, проверяем.
+    (phase: Проверка паспорта (passport_reader))
+[staff] passport_reader_failed_blurry
+    BOT: Пришлите, пожалуйста, более чёткое фото паспорта.
+    (phase: Ждём более чёткое фото)
+GUEST: [photo] 
+    BOT: Спасибо, проверяем фото ещё раз.
+    (phase: Повторная проверка паспорта)
+[staff] passport_reader_failed_minor
+    BOT: К сожалению, мы заселяем только гостей старше 18 лет.
+    BOT: Бронирование отменено.
+    (phase: Отменено)
+RESULT: OK, ended in 'Отменено'
+
+--- Chat 16. Live conditions: Количество суток = 1; День недели заезда = понедельник; Час сейчас = 15
+    True at the start: arrival_not_confirmed, arrival_weekday, passport_missing, receipt_missing, stay_one_night
+GUEST: оплатил
+    BOT: Оплата бронирования получена, спасибо!
+    BOT: Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте.
+    BOT: Подскажите, пожалуйста, во сколько вы планируете приехать?
+    (phase: Ждём гостя)
+GUEST: утром
+    BOT: Спасибо! Напишите нам «я на месте», как только приедете.
+    (phase: Я на месте)
+GUEST: на месте
+    BOT: Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты.
+    (phase: Паспорт и предоплата)
+GUEST: чек
+    BOT: Чек получили.
+    BOT: Проверяем оплату, это займёт пару минут.
+    (phase: Проверка оплаты)
+[staff] payment_check_failed
+    BOT: К сожалению, чек не прошёл проверку.
+    BOT: Ваш вопрос передан администратору, он скоро ответит.
+    (phase: Перевод на администратора)
+[staff] admin_resolved_extend
+    BOT: У вас ровно 7 минут, чтобы завершить оплату.
+    (phase: Ожидание оплаты 7 минут)
+[timer] payment_deadline
+    BOT: Время на оплату истекло, оплата не поступила.
+    (phase: Вы не оплатили)
+[staff] manager_cancels
+    BOT: Бронирование отменено.
+    (phase: Отменено)
+RESULT: OK, ended in 'Отменено'
+
+RESULT: all scenarios work, 9 warning(s)

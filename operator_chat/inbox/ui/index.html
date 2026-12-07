@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guest Inbox</title>
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+<div id="shell">
+<nav id="rail" aria-label="Views">
+  <button class="rail-btn" data-view="chats" title="Guest chats"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chats</span></button>
+  <button class="rail-btn" data-view="editor" title="Blueprint editor: the bot's scheme"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="15" width="7" height="5" rx="1.5"/><path d="M6.5 9v3.5a2 2 0 0 0 2 2H14"/></svg><span>Editor</span></button>
+  <button class="rail-btn" data-view="owner" title="Owner: apartments"><svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v9H4z"/><path d="M10 20v-5h4v5"/></svg><span>Owner</span></button>
+  <button class="rail-btn" data-view="api" title="API: every method of this app (Swagger), and ask Qwen about it"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg><span>API</span></button>
+  <button class="rail-btn" data-view="receipts" title="Receipts: recognise a receipt, accuracy test, Swagger"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Receipts</span></button>
+  <button class="rail-btn" data-view="passports" title="Passports: recognise a passport, accuracy test, Swagger"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h4"/></svg><span>Passports</span></button>
+  <button class="rail-btn" id="railReview" type="button" title="Review: passport and receipt photos to approve or decline"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16h6"/></svg><span>Review</span><span id="reviewCount" class="count" hidden></span></button>
+  <button class="rail-btn" id="railDocs" type="button" title="Docs: guest photos before they are deleted, and backups"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg><span>Docs</span></button>
+</nav>
+<div id="app">
+  <aside id="sidebar">
+    <div class="side-top">
+      <div class="menu-wrap">
+        <button id="btnMenu" class="icon-btn" title="Menu" aria-label="Menu">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div id="menu" class="popup" hidden>
+          <button data-act="test"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Test message</button>
+          <button data-act="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
+        </div>
+      </div>
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+        <input id="search" type="search" placeholder="Search" autocomplete="off"></div>
+      <div class="menu-wrap">
+        <button id="btnBell" class="icon-btn" title="Notifications" aria-label="Notifications">
+          <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+          <span id="bellCount" class="count" hidden></span>
+        </button>
+        <div id="bellPanel" class="popup wide" hidden>
+          <div class="popup-head"><b>Notifications</b><button id="btnReadAll" class="text-btn">Mark all read</button></div>
+          <div id="bellList"></div>
+        </div>
+      </div>
+    </div>
+    <div id="networks"></div>
+    <div id="chatList"></div>
+    <div id="connStatus"></div>
+  </aside>
+
+  <main id="conv" class="empty">
+    <div id="emptyState"><div class="pill">Select a chat to start messaging</div></div>
+    <header id="convHead">
+      <button id="btnBack" class="icon-btn" aria-label="Back to chats"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div id="headAvatar"></div>
+      <div class="head-text"><div id="headTitle"></div><div id="headSub"></div></div>
+      <button id="btnInfo" class="icon-btn" title="Booking and listing details" aria-label="Booking details" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+      <button id="btnDebt" class="debt-btn" title="Guest's debt in RealtyCalendar (Задолженность)" hidden>Debt</button>
+      <button id="btnAi" class="mode-btn ai" title="Let the AI assistant answer the guest's new messages" hidden></button>
+      <button id="btnMode" class="mode-btn"></button>
+      <div class="menu-wrap">
+        <button id="btnChatMenu" class="icon-btn" aria-label="Chat menu"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></svg></button>
+        <div id="chatMenu" class="popup right" hidden>
+          <button data-act="resolve">Clear "needs manager"</button>
+          <button data-act="restart">Restart the scenario</button>
+          <button data-act="page" id="menuPage">Booking page</button>
+          <button data-act="json" id="menuJson">Avito booking JSON</button>
+        </div>
+      </div>
+    </header>
+    <button id="bookingStrip" hidden></button>
+    <div id="helpBanner" hidden></div>
+    <div id="messages"></div>
+    <footer id="composer">
+      <div id="phaseBar" hidden></div>
+      <div id="modeStrip"></div>
+      <div class="compose-row">
+        <textarea id="input" rows="1" placeholder="Message"></textarea>
+        <button id="btnSend" class="send-btn" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4l2.5 8zM5.5 12H12"/></svg></button>
+      </div>
+    </footer>
+    <aside id="info" hidden>
+      <div class="info-head"><b>Booking and listing</b><button id="btnInfoClose" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div id="infoBody"></div>
+    </aside>
+  </main>
+</div>
+
+<section id="viewEditor" class="view" data-view="editor"></section>
+<section id="viewOwner" class="view" data-view="owner"></section>
+<section id="viewApi" class="view" data-view="api"></section>
+<section id="viewReceipts" class="view" data-view="receipts"></section>
+<section id="viewPassports" class="view" data-view="passports"></section>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<dialog id="dlgTest">
+  <form method="dialog" id="formTest">
+    <h2>Test message</h2>
+    <p class="hint">Write as a guest from any messenger. Replies stay inside this app; nothing is sent anywhere.</p>
+    <label>Messenger<select id="testChannel"></select></label>
+    <label>Guest name<input id="testName" type="text" value="Гость 1"></label>
+    <p class="hint">A new name = a new guest from the first step. The name of an old test chat = that chat goes on from where it stopped (a chat already past the passport and the receipt sends no new photos for approval: tick "Start this test chat from the first step" below).</p>
+    <label>Message<textarea id="testText" rows="3" placeholder="Hello! I would like to check in today"></textarea></label>
+    <label class="file">Photo (optional)<input id="testPhoto" type="file" accept="image/*"></label>
+    <details id="testBox" open>
+      <summary>Apartment, booking and time</summary>
+      <p class="hint">What the bot and the AI should believe about this guest. Empty = the real value (the clock, the Avito booking, the apartment found from the listing).</p>
+      <div id="testSettings"><p class="hint">Loading…</p></div>
+      <label class="check"><input id="testRestart" type="checkbox"> Start this test chat from the first step</label>
+    </details>
+    <div class="dlg-btns"><button value="cancel" class="text-btn">Cancel</button><button id="btnTestSend" value="default" class="primary">Send</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgDebt">
+  <form method="dialog" id="formDebt">
+    <h2>Debt in RealtyCalendar</h2>
+    <p class="hint">The amount after «Задолженность:» on the booking's card. Leave the fields as they are to use the Avito booking (listing address and check-in date).</p>
+    <label>Address<input id="debtAddress" type="text" placeholder="Ленина 17" autocomplete="off"></label>
+    <label>Date (any day of the stay)<input id="debtDate" type="text" placeholder="30.11.2026" autocomplete="off"></label>
+    <div id="debtResult"></div>
+    <div class="dlg-btns"><button value="cancel" class="text-btn">Close</button><button id="btnDebtCheck" value="default" class="primary">Check</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgJson" class="wide">
+  <div class="json-head">
+    <h2 id="jsonTitle">Avito booking JSON</h2>
+    <button id="btnJsonReload" class="text-btn">Reload</button>
+    <button id="btnJsonCopy" class="text-btn">Copy</button>
+    <button id="btnJsonClose" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="jsonSummary"></div>
+  <pre id="jsonBody"></pre>
+</dialog>
+
+<dialog id="dlgSettings">
+  <form method="dialog" id="formSettings">
+    <h2>Settings</h2>
+    <h3>AI assistant</h3>
+    <label>Scheme the AI follows<select id="setScheme"></select></label>
+    <label>When the AI answers<select id="setAiTrigger">
+      <option value="manual">Only when I press "AI reply"</option>
+      <option value="auto">Automatically, to every guest message</option></select></label>
+    <label>Qwen<select id="setAiMode">
+      <option value="off">Off: only the scheme's bot answers</option>
+      <option value="help">Helps when the bot is stuck</option>
+      <option value="check">Checks every message</option></select></label>
+    <h3>Timers</h3>
+    <label class="check"><input id="setTimersOn" type="checkbox">Take timer steps by themselves (e.g. 7 minutes to pay → "time is up")</label>
+    <p class="hint">Off: you get a notification when a timer is due and take the step yourself.</p>
+    <h3>My rules (all apartments)</h3>
+    <label>Your rules: deposit, early check-in, late check-out, pets, parties, extra guests, …<textarea id="setMyRules" rows="6" placeholder="Залог 3000 ₽, возвращаем в день выезда.&#10;Ранний заезд с 12:00 — 1000 ₽, если квартира свободна.&#10;С животными нельзя."></textarea></label>
+    <p class="hint">Qwen answers guests by these rules. What is not written here it does not promise: it calls you. Without Qwen the bot answers only by the scheme.</p>
+    <h3>Administrator, payment, deposit</h3>
+    <p class="hint">The AI tells these to guests ({admin_phone}, {payment_method}, {deposit}, {work_hours} in the rules). Empty: "уточнит администратор".</p>
+    <label>Administrator's phone<input id="setAdminPhone" type="text" maxlength="50" placeholder="+7 900 000-00-00"></label>
+    <div class="time-row"><label>Administrator works from<input id="setWorkFrom" type="time"></label>
+    <label>to (24:00 = midnight)<input id="setWorkTo" type="text" maxlength="5" placeholder="24:00"></label></div>
+    <label>Payment method for all bookings (one chat can have its own: the 💳 button in the chat)<input id="setPayMethod" type="text" maxlength="500" placeholder="перевод по СБП на номер +7 900 000-00-00"></label>
+    <label>Deposit by nights (one line per tier: up to nights: amount)<textarea id="setDepositTiers" rows="3" spellcheck="false" placeholder="1: 5000&#10;2: 3000"></textarea></label>
+    <p class="hint">"1: 5000" and "2: 3000" = 5000 ₽ for 1 night, 3000 ₽ for 2 nights; longer stays need no deposit. Empty = no deposit at all.</p>
+    <h3>Messages on the check-out day</h3>
+    <label class="check"><input id="setStayOn" type="checkbox">Ask the guest whether they have left, then once ask for a review on Avito</label>
+    <div class="time-row"><label>Ask after check-out time (minutes)<input id="setStayMin" type="number" min="0" max="1440" step="1"></label>
+    <label>Review request later by (hours)<input id="setStayHours" type="number" min="0" max="72" step="1"></label></div>
+    <label>"Have you left?" text<input id="setStayText" type="text" maxlength="1000"></label>
+    <label>Review text<input id="setStayReview" type="text" maxlength="1000"></label>
+    <p class="hint">Real chats with a known check-out date only. The inbox sends them when the AI answers by itself (Qwen on, "Automatically"); otherwise you get a notification once.</p>
+    <h3>Guest photos</h3>
+    <label>Delete passport and receipt photos after (days, 0 = never)<input id="setPhotoDays" type="number" min="0" max="365" step="1"></label>
+    <p class="hint">Before that you can download them: the Docs button on the left. A photo whose review is still open is kept.</p>
+    <h3>Backups</h3>
+    <label class="check"><input id="setBackupOn" type="checkbox">Make a backup of the chats and settings every day (without guest photos)</label>
+    <div class="time-row"><label>Folder<input id="setBackupFolder" type="text" placeholder="backup" spellcheck="false"></label>
+    <label>Keep the newest<input id="setBackupKeep" type="number" min="1" max="365" step="1"></label></div>
+    <h3>Owner review</h3>
+    <label class="check"><input id="setRevOn" type="checkbox">Passport and receipt photos wait for me in the Review window (Approve / Decline)</label>
+    <label>Phases (one per line: phase id: passport or receipt: approve step / decline step)<textarea id="setRevPhases" rows="5" spellcheck="false"></textarea></label>
+    <label class="check"><input id="setRevCheck" type="checkbox">Read passport photos with the passport checker (passport_analyzer, port 8002) and show the result</label>
+    <label class="check"><input id="setRevReceipt" type="checkbox">Read receipt (чек) photos with the receipt checker (receipt_analyzer, port 8000): amount against the guest's debt</label>
+    <label class="check"><input id="setRevAuto" type="checkbox">Approve by itself when the check is clean (passport: main page, all fields read, no fake signs; receipt: paid, not old, amount ≥ debt)</label>
+    <p class="hint">Off: you press the phase's steps in the chat yourself. A failed or doubtful check always waits for you. Check steps marked in the scheme (🔎 in the editor) are added to this list.</p>
+    <h3>Telegram</h3>
+    <label class="check"><input id="setTgOn" type="checkbox">Receive messages from a Telegram bot</label>
+    <label>Bot token from @BotFather<input id="setTgToken" type="password" autocomplete="off"></label>
+    <p class="hint" id="tgStatus"></p>
+    <h3>Avito</h3>
+    <label class="check"><input id="setAvitoOn" type="checkbox">Read Avito chats and answer guests</label>
+    <div class="who-card" id="avitoKeys">
+      <div class="who-top"><b>Avito keys</b><span id="avitoKeysState" class="hint"></span></div>
+      <p class="hint">Avito → Profile → Integrations → API access. Empty field = keep the saved value. Saved to <code id="avitoKeysFile">operator_chat\.env</code>.</p>
+      <div class="time-row">
+        <label>Client ID<input id="keyAvitoId" type="text" autocomplete="off" spellcheck="false"></label>
+        <label>Client secret<input id="keyAvitoSecret" type="password" autocomplete="new-password"></label>
+        <label>User ID (optional)<input id="keyAvitoUser" type="text" autocomplete="off" spellcheck="false"></label>
+        <label>Read chats every (seconds, 3–600)<input id="keyAvitoPoll" type="number" min="3" max="600" step="1" placeholder="10"></label>
+      </div>
+      <div class="lookup-row"><button type="button" id="btnAvitoKeysSave" class="text-btn">Save keys</button>
+        <button type="button" id="btnAvitoReload" class="primary">Reload Avito</button></div>
+      <p class="hint" id="avitoKeysMsg"></p>
+    </div>
+    <div class="time-row">
+      <label>Check-in from<input id="setCheckIn" type="time"></label>
+      <label>Check-out until<input id="setCheckOut" type="time"></label>
+    </div>
+    <p class="hint">Your listing's check-in and check-out times. Avito's API gives only the dates, so these are shown with them and told to the AI.</p>
+    <h4>Cancellation rules</h4>
+    <div class="time-row">
+      <label>Free cancellation until (days before check-in)<input id="setFreeDays" type="number" min="0" max="365" step="1" placeholder="no free period"></label>
+      <label>After that<select id="setPenalty">
+        <option value="">not set</option>
+        <option value="none">nothing is kept</option>
+        <option value="first_night">the first night is kept</option>
+        <option value="percent">a percent of the stay is kept</option>
+        <option value="prepayment">the prepayment is kept</option>
+        <option value="full">the whole stay is kept</option></select></label>
+      <label id="setPercentWrap">Percent<input id="setPercent" type="number" min="0" max="100" step="1"></label>
+    </div>
+    <label>Other conditions (shown and told to the AI as written)<input id="setCancelText" type="text" placeholder="e.g. no-show: the first night is kept"></label>
+    <p class="hint">Copy them from your listing on Avito: its API does not give cancellation rules. The cost and refund of each booking are worked out from these.</p>
+    <p class="hint" id="avitoStatus"></p>
+    <div id="avitoWho" class="who-card">
+      <div class="who-top"><b>Who am I on Avito</b><button type="button" id="btnAvitoCheck" class="text-btn">Check connection</button></div>
+      <div id="avitoWhoBody" class="hint">Press "Check connection".</div>
+    </div>
+    <div class="who-card">
+      <div class="who-top"><b>Booking details by chat or order</b></div>
+      <p class="hint">Paste a chat id or link (<code>u2i-mksF_O96GppIYshxreJ0WA</code>, <code>.../profile/messenger/channel/u2i-...</code>) or an order link or number (<code>.../str/order/seller/2787286890751365056</code>).
+        Plain booking JSON of a chat: <code>/api/avito/booking/u2i-...</code> or <code>/profile/messenger/channel/u2i-...</code> on this app's address.</p>
+      <div class="lookup-row">
+        <input id="avitoChatId" type="text" placeholder="u2i-..., chat link, or order link" autocomplete="off" spellcheck="false">
+        <button type="button" id="btnAvitoBooking" class="text-btn">Raw JSON</button>
+        <button type="button" id="btnAvitoPage" class="primary">Open page</button>
+      </div>
+    </div>
+    <h3>RealtyCalendar</h3>
+    <label class="check"><input id="setRcOn" type="checkbox">Show the debt from RealtyCalendar</label>
+    <label class="check"><input id="setRcAuto" type="checkbox">Check it before the AI answers</label>
+    <label>Service address<input id="setRcUrl" type="text" placeholder="http://127.0.0.1:8765" autocomplete="off" spellcheck="false"></label>
+    <div class="time-row">
+      <label>Token (X-Token, optional)<input id="setRcToken" type="password" autocomplete="off"></label>
+      <label>Re-check after (minutes)<input id="setRcAge" type="number" min="0" max="1440" step="1"></label>
+    </div>
+    <div class="who-card" id="rcKeys">
+      <div class="who-top"><b>RealtyCalendar login</b><span id="rcKeysState" class="hint"></span></div>
+      <p class="hint">Your realtycalendar.ru login. Empty field = keep the saved value. Saved to <code id="rcKeysFile">rc-bot\.env</code>.</p>
+      <div class="time-row">
+        <label>Login (email or phone)<input id="keyRcLogin" type="text" autocomplete="off" spellcheck="false"></label>
+        <label>Password<input id="keyRcPassword" type="password" autocomplete="new-password"></label>
+        <label>Service token (optional)<input id="keyRcToken" type="password" autocomplete="new-password"></label>
+      </div>
+      <div class="lookup-row"><button type="button" id="btnRcKeysSave" class="text-btn">Save login</button>
+        <button type="button" id="btnRcTest" class="text-btn" title="Logs in to realtycalendar.ru now with the saved login (up to 2 minutes)">Test login</button>
+        <button type="button" id="btnRcReload" class="primary">Reload RealtyCalendar</button></div>
+      <p class="hint">Order: type the login → Save login → Reload RealtyCalendar → Test login.</p>
+      <p class="hint" id="rcKeysMsg"></p>
+    </div>
+    <p class="hint">start.bat starts the service by itself; alone: <code>python rc_debt.py --serve</code> in rc-bot. The AI is told the debt; a scheme with live data <code>debt</code> can use <code>{debt}</code> in texts and guards such as <code>debt &gt; 0</code>.</p>
+    <p class="hint" id="rcStatus"></p>
+    <h3>WhatsApp (Cloud API)</h3>
+    <label class="check"><input id="setWaOn" type="checkbox">Receive WhatsApp messages</label>
+    <label>Access token<input id="setWaToken" type="password" autocomplete="off"></label>
+    <label>Phone number ID<input id="setWaPhone" type="text"></label>
+    <label>Verify token (any word, also typed in Meta's webhook settings)<input id="setWaVerify" type="text"></label>
+    <p class="hint">Webhook address for Meta: <code id="waUrl"></code> (it must be reachable from the internet, for example through a tunnel).</p>
+    <h3>Other sites (Booking.com, Airbnb...)</h3>
+    <p class="hint">Your integration posts guest messages to <code id="hookUrl"></code> as {"chat_id", "name", "text"}. Replies are posted to the address below as {"channel", "chat_id", "text"}.</p>
+    <label>Reply address (outbound webhook)<input id="setOutUrl" type="text" placeholder="https://..."></label>
+    <label>Secret (header X-Inbox-Secret, optional)<input id="setSecret" type="password" autocomplete="off"></label>
+    <p id="setError" class="error"></p>
+    <div class="dlg-btns"><button value="cancel" class="text-btn">Cancel</button><button id="btnSaveSettings" value="default" class="primary">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgDocs" class="wide review-dlg" aria-labelledby="docsTitle">
+  <div class="rev-head">
+    <h2 id="docsTitle">Docs</h2>
+    <button type="button" id="docsClose" class="icon-btn" title="Close" aria-label="Close">✕</button>
+  </div>
+  <p id="docsDays" class="hint"></p>
+  <p id="docsError" class="error"></p>
+  <div id="docsList"></div>
+  <h3>Backups</h3>
+  <div id="docsBackups"></div>
+  <button type="button" id="docsBackupNow" class="text-btn">Make a backup now</button>
+</dialog>
+
+<dialog id="dlgReview" class="wide review-dlg" aria-labelledby="revTitle">
+  <div class="rev-head">
+    <h2 id="revTitle">Review</h2>
+    <span id="revPos" class="rev-pos"></span>
+    <button type="button" id="revPrev" class="icon-btn" title="Previous" aria-label="Previous">‹</button>
+    <button type="button" id="revNext" class="icon-btn" title="Next" aria-label="Next">›</button>
+    <button type="button" id="revClose" class="icon-btn" title="Close" aria-label="Close">✕</button>
+  </div>
+  <div id="revBody" class="rev-body"></div>
+</dialog>
+
+<script src="/ui/app.js"></script>
+<script src="/ui/shell.js"></script>
+<script src="/ui/review.js"></script>
+<script src="/ui/docs.js"></script>
+</body>
+</html>

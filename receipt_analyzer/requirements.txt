@@ -1,0 +1,8 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.12
+pydantic>=2.9.0
+pypdf>=5.0.0
+pillow>=10.0
+# OCR: Tesseract (installed separately, with Russian). PaddleOCR only as a fallback:
+#   pip install -r requirements-paddle.txt

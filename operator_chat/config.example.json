@@ -1,0 +1,124 @@
+{
+  "scheme_dir": "../rent_workflow_studio/schemes",
+  "scheme": "zaselenie",
+  "ai_mode": "help",
+  "ai_trigger": "auto",
+  "telegram": {
+    "enabled": true,
+    "token": "123456789:AAExampleTelegramBotToken"
+  },
+  "whatsapp": {
+    "enabled": false,
+    "token": "",
+    "phone_number_id": "",
+    "verify_token": ""
+  },
+  "webhook": {
+    "secret": "",
+    "outbound_url": ""
+  },
+  "avito": {
+    "enabled": true,
+    "check_in_time": "14:00",
+    "check_out_time": "11:00",
+    "cancellation": {
+      "free_days": 3,
+      "penalty": "first_night",
+      "percent": 0,
+      "text": "Бесплатная отмена за 3 дня до заезда"
+    }
+  },
+  "timers": {
+    "enabled": false
+  },
+  "realty": {
+    "enabled": true,
+    "url": "http://127.0.0.1:8765",
+    "token": "",
+    "auto": true,
+    "max_age_minutes": 30
+  },
+  "reviews": {
+    "enabled": true,
+    "passport_check": true,
+    "receipt_check": true,
+    "auto_approve": true,
+    "phases": {
+      "new_state_43": {
+        "kind": "passport",
+        "pass": "passport_reader_passed",
+        "fail": "passport_reader_failed_blurry"
+      },
+      "new_state_57": {
+        "kind": "passport",
+        "pass": "passport_reader_second_passed",
+        "fail": "passport_reader_second_failed"
+      },
+      "new_state_2": {
+        "kind": "passport",
+        "pass": "passport_reader_passed_2",
+        "fail": "passport_checker_failed"
+      },
+      "new_state_55": {
+        "kind": "passport",
+        "pass": "passport_reader_passed_2",
+        "fail": "passport_reader_failed_blurry_2"
+      },
+      "new_state_67": {
+        "kind": "passport",
+        "pass": "passport_reader_second_passed_2",
+        "fail": "passport_reader_second_failed_2"
+      },
+      "new_state_50": {
+        "kind": "passport",
+        "pass": "passport_reader_second_passed_3",
+        "fail": "passport_checker_failed"
+      },
+      "new_state_20": {
+        "kind": "receipt",
+        "pass": "check_approved",
+        "fail": "check_not_approved"
+      },
+      "new_state_53": {
+        "kind": "receipt",
+        "pass": "check_reader_passed",
+        "fail": "check_reading_is_failed"
+      },
+      "new_state_69": {
+        "kind": "receipt",
+        "pass": "new_event_77",
+        "fail": "passpart_checker_second_failed"
+      },
+      "new_state_72": {
+        "kind": "receipt",
+        "pass": "check_reader_passed",
+        "fail": "check_reader_second_failed"
+      }
+    }
+  },
+  "owner": {
+    "password": "my-owner-password"
+  },
+  "my_rules": {
+    "text": "Залог 3000 ₽, возвращаем в день выезда.\nРанний заезд с 12:00 — 1000 ₽, если квартира свободна.\nС животными нельзя."
+  },
+  "admin_phone": "+7 900 000-00-00",
+  "work_hours": {"from": "08:00", "to": "24:00"},
+  "payment": {"default_method": "перевод по СБП на номер +7 900 000-00-00"},
+  "deposit": {"tiers": [{"max_nights": 1, "amount": 5000}, {"max_nights": 2, "amount": 3000}]},
+  "stay_messages": {
+    "enabled": true,
+    "check_out_after_minutes": 5,
+    "review_after_hours": 3,
+    "check_out_text": "Подскажите, пожалуйста, вы уже выехали из квартиры?",
+    "review_text": "Спасибо, что выбрали нас! Будем благодарны за отзыв на Авито."
+  },
+  "photos": {
+    "delete_after_days": 3
+  },
+  "backup": {
+    "enabled": true,
+    "folder": "backup",
+    "keep": 14
+  }
+}

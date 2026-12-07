@@ -1,0 +1,3074 @@
+{
+  "schema_version": "1.0",
+  "name": "Заселение в апартаменты",
+  "description": "Исправленная версия zaselenie.json (оригинал не изменён, копия: zaselenie_original_backup.json). Шаги проверки стали системными и автоматическими, исправлены ветки администратора, чека, повторной проверки паспорта, возраста, таймаута паспорта, «я на месте», «паспорт и чек», дробного числа суток, завершения после вопросов; удалены мёртвые стрелки.",
+  "initial_state": "created",
+  "states": [
+    {
+      "id": "created",
+      "name": "Бронирование создано",
+      "description": "Гость ещё не подтвердил готовность."
+    },
+    {
+      "id": "cancelled",
+      "name": "Отменено",
+      "terminal": true,
+      "say": "Бронирование отменено."
+    },
+    {
+      "id": "free_time",
+      "name": "Время бесплатной отмены",
+      "description": "Гость подтвердил бронь.",
+      "say": "Здравствуйте! Ваша бронь на {nights} сут. подтверждена, сейчас действует время бесплатной отмены. У вас есть вопросы по бронированию?"
+    },
+    {
+      "id": "new_state_54",
+      "name": "Нет вопросов — к оплате",
+      "say": "Отлично. Тогда переходим к оплате бронирования."
+    },
+    {
+      "id": "rent_is_paid",
+      "name": "Бронь оплачена",
+      "say": "Оплата бронирования получена, спасибо!"
+    },
+    {
+      "id": "based_questions",
+      "name": "Базовые вопросы"
+    },
+    {
+      "id": "intsruction_without_details",
+      "name": "Инструкция без деталей",
+      "say": "Отправляем общую инструкцию по заселению. Точные данные для входа пришлём, когда вы будете на месте."
+    },
+    {
+      "id": "new_state",
+      "name": "Ждём гостя",
+      "say": "Подскажите, пожалуйста, во сколько вы планируете приехать?"
+    },
+    {
+      "id": "quest_is_waiting",
+      "name": "Я на месте",
+      "say": "Спасибо! Напишите нам «я на месте», как только приедете."
+    },
+    {
+      "id": "based_quesitons_while_waiting",
+      "name": "Базовые вопросы (ожидание)"
+    },
+    {
+      "id": "little_points",
+      "name": "Время, кол-во суток, день недели"
+    },
+    {
+      "id": "new_state_3",
+      "name": "Пятница–воскресенье"
+    },
+    {
+      "id": "new_state_4",
+      "name": "Понедельник–четверг"
+    },
+    {
+      "id": "new_state_12",
+      "name": "2 суток и более"
+    },
+    {
+      "id": "new_state_14",
+      "name": "1 сутки"
+    },
+    {
+      "id": "waiting_for_passprot",
+      "name": "Ждём паспорт",
+      "say": "Пришлите, пожалуйста, фото паспорта."
+    },
+    {
+      "id": "new_state_44",
+      "name": "Паспорт получен",
+      "description": "Паспорт получен; запускаем passport_reader.",
+      "say": "Спасибо, паспорт получили. Проверяем, это займёт пару минут."
+    },
+    {
+      "id": "new_state_46",
+      "name": "Таймаут ожидания паспорта",
+      "say": "Мы не получили фото паспорта вовремя. Если пришлёте его в течение 15 минут, мы продолжим заселение, иначе бронь будет отменена."
+    },
+    {
+      "id": "new_state_8",
+      "name": "Инструкция + ждём оплату",
+      "say": "Вот ваша инструкция по заселению. [файл: инструкция по заселению]"
+    },
+    {
+      "id": "new_state_5",
+      "name": "Паспорт и предоплата",
+      "description": "1 сутки: ждём и паспорт, и чек.",
+      "say": "Бронь на 1 сутки: пришлите, пожалуйста, фото паспорта и чек об оплате предоплаты."
+    },
+    {
+      "id": "new_state_17",
+      "name": "Инструкция по заселению",
+      "say": "Вот ваша инструкция по заселению. [файл: инструкция по заселению]"
+    },
+    {
+      "id": "new_state_6",
+      "name": "Ожидание оплаты 7 минут",
+      "say": "У вас ровно 7 минут, чтобы завершить оплату."
+    },
+    {
+      "id": "new_state_10",
+      "name": "Оплатил",
+      "say": "Оплата получена, спасибо!"
+    },
+    {
+      "id": "new_state_13",
+      "name": "Вы не оплатили",
+      "say": "Время на оплату истекло, оплата не поступила."
+    },
+    {
+      "id": "new_state_51",
+      "name": "Оплата после дедлайна получена",
+      "say": "Спасибо, проверяем вашу оплату."
+    },
+    {
+      "id": "new_state_15",
+      "name": "Претензии",
+      "say": "Нам жаль, что так получилось."
+    },
+    {
+      "id": "new_state_9",
+      "name": "Перевод на администратора",
+      "say": "Ваш вопрос передан администратору, он скоро ответит."
+    },
+    {
+      "id": "new_state_18",
+      "name": "Вопросы",
+      "say": "Остались ли у вас вопросы?"
+    },
+    {
+      "id": "new_state_19",
+      "name": "Появились вопросы",
+      "say": "Задайте, пожалуйста, ваш вопрос."
+    },
+    {
+      "id": "new_state_21",
+      "name": "Базовые"
+    },
+    {
+      "id": "new_state_22",
+      "name": "Не базовые"
+    },
+    {
+      "id": "new_state_23",
+      "name": "Админ (небазовые)",
+      "say": "Ваш вопрос передан администратору, он скоро ответит."
+    },
+    {
+      "id": "new_state_24",
+      "name": "Ответить"
+    },
+    {
+      "id": "new_state_25",
+      "name": "Остались вопросы",
+      "say": "Остались ли у вас ещё вопросы?"
+    },
+    {
+      "id": "new_state_26",
+      "name": "Нет (больше вопросов)",
+      "say": "Хорошо! Если появятся вопросы, пишите."
+    },
+    {
+      "id": "new_state_27",
+      "name": "Да (есть ещё)",
+      "say": "Слушаю вас."
+    },
+    {
+      "id": "new_state_32",
+      "name": "Паспорт не скинул"
+    },
+    {
+      "id": "new_state_33",
+      "name": "Небазовый вопрос (ожидание)"
+    },
+    {
+      "id": "new_state_34",
+      "name": "Админ (ожидание)",
+      "say": "Ваш вопрос передан администратору, он скоро ответит."
+    },
+    {
+      "id": "new_state_37",
+      "name": "Есть вопросы (free time)",
+      "say": "Задайте, пожалуйста, ваш вопрос."
+    },
+    {
+      "id": "new_state_38",
+      "name": "Нет вопросов (free time)",
+      "say": "Хорошо. Тогда переходим к оплате бронирования."
+    },
+    {
+      "id": "new_state_7",
+      "name": "Скинул только паспорт",
+      "say": "Паспорт получили, проверяем."
+    },
+    {
+      "id": "new_state_16",
+      "name": "Скинул только чек",
+      "say": "Чек получили."
+    },
+    {
+      "id": "new_state_42",
+      "name": "Не прошёл условия (нет 18)",
+      "say": "К сожалению, мы заселяем только гостей старше 18 лет."
+    },
+    {
+      "id": "new_state_43",
+      "name": "passport_reader (2+ суток)"
+    },
+    {
+      "id": "new_state_36",
+      "name": "Прошёл проверку (2+ суток)",
+      "say": "Паспорт прошёл проверку, спасибо!"
+    },
+    {
+      "id": "new_state_35",
+      "name": "Не прошёл проверку (размыто)",
+      "say": "К сожалению, фото паспорта получилось нечётким."
+    },
+    {
+      "id": "new_state_45",
+      "name": "Ждём более чёткое фото",
+      "say": "Пришлите, пожалуйста, более чёткое фото паспорта."
+    },
+    {
+      "id": "new_state_47",
+      "name": "Не прошёл проверку повторно",
+      "say": "К сожалению, фото снова не прошло проверку."
+    },
+    {
+      "id": "new_state_57",
+      "name": "Повторная проверка паспорта",
+      "say": "Спасибо, проверяем фото ещё раз."
+    },
+    {
+      "id": "new_state_11",
+      "name": "Напоминание о паспорте",
+      "description": "",
+      "say": "Напоминаем: без фото паспорта мы не сможем отправить инструкцию по заселению."
+    },
+    {
+      "id": "stay_completed",
+      "name": "Заселение завершено",
+      "description": "Гость заселён, вопросов нет.",
+      "terminal": true,
+      "say": "Приятного отдыха! Если что-то понадобится, пишите."
+    },
+    {
+      "id": "new_state_2",
+      "name": "Проверка паспорта",
+      "description": ""
+    },
+    {
+      "id": "new_state_20",
+      "name": "Проверка чека",
+      "description": ""
+    },
+    {
+      "id": "new_state_28",
+      "name": "Проверка пройдена",
+      "description": ""
+    },
+    {
+      "id": "new_state_29",
+      "name": "Проверка не пройдена",
+      "description": ""
+    },
+    {
+      "id": "new_state_30",
+      "name": "Проверка пройдена",
+      "description": ""
+    },
+    {
+      "id": "new_state_31",
+      "name": "Проверка не пройдена",
+      "description": ""
+    },
+    {
+      "id": "new_state_39",
+      "name": "Осталось скинуть чек",
+      "description": "",
+      "say": "Паспорт прошёл проверку. Теперь пришлите, пожалуйста, чек об оплате."
+    },
+    {
+      "id": "new_state_40",
+      "name": "Осталось скинуть паспорт",
+      "description": "",
+      "say": "Чек прошёл проверку. Теперь пришлите, пожалуйста, фото паспорта."
+    },
+    {
+      "id": "new_state_41",
+      "name": "Нарушение условий",
+      "description": ""
+    },
+    {
+      "id": "new_state_49",
+      "name": "Не распознано",
+      "description": "",
+      "say": "Не удалось распознать паспорт. Пришлите, пожалуйста, фото ещё раз, чётко и без бликов."
+    },
+    {
+      "id": "new_state_50",
+      "name": "Проверка 2",
+      "description": "",
+      "say": "Спасибо, проверяем паспорт ещё раз."
+    },
+    {
+      "id": "new_state_48",
+      "name": "Фото не распознано",
+      "description": ""
+    },
+    {
+      "id": "new_state_52",
+      "name": "Нарушение условий",
+      "description": ""
+    },
+    {
+      "id": "new_state_53",
+      "name": "Проверка чека",
+      "description": "",
+      "say": "Чек получили, проверяем."
+    },
+    {
+      "id": "new_state_55",
+      "name": "Проверка  паспорта",
+      "description": ""
+    },
+    {
+      "id": "new_state_58",
+      "name": "Проверка не пройдена",
+      "description": ""
+    },
+    {
+      "id": "new_state_59",
+      "name": "Проверка пройдена",
+      "description": ""
+    },
+    {
+      "id": "new_state_60",
+      "name": "Проверка пройдена",
+      "description": ""
+    },
+    {
+      "id": "new_state_61",
+      "name": "Проверка не пройдена",
+      "description": ""
+    },
+    {
+      "id": "new_state_63",
+      "name": "Скиньте повторно",
+      "description": "",
+      "say": "Чек не прошёл проверку. Пришлите, пожалуйста, чек ещё раз."
+    },
+    {
+      "id": "new_state_64",
+      "name": "Проверка не пройдена повторно",
+      "description": ""
+    },
+    {
+      "id": "new_state_65",
+      "name": "Повторно скиньте паспорт",
+      "description": "",
+      "say": "Не удалось распознать паспорт. Пришлите, пожалуйста, фото ещё раз."
+    },
+    {
+      "id": "new_state_66",
+      "name": "Проверка не пройдена повторно",
+      "description": ""
+    },
+    {
+      "id": "new_state_56",
+      "name": "Паспорт получен",
+      "description": "",
+      "say": "Паспорт получили, проверяем."
+    },
+    {
+      "id": "new_state_67",
+      "name": "Повторная проверка паспорта",
+      "description": "",
+      "say": "Спасибо, проверяем паспорт ещё раз."
+    },
+    {
+      "id": "new_state_68",
+      "name": "Скиньте чек повторно",
+      "description": "",
+      "say": "Не удалось распознать чек. Пришлите, пожалуйста, чек ещё раз."
+    },
+    {
+      "id": "new_state_69",
+      "name": "Повторная проверка чека",
+      "description": "",
+      "say": "Спасибо, проверяем чек ещё раз."
+    },
+    {
+      "id": "new_state_70",
+      "name": "Повторно не прошел проверку",
+      "description": ""
+    },
+    {
+      "id": "new_state_71",
+      "name": "Повторная проверка пройдена",
+      "description": ""
+    },
+    {
+      "id": "new_state_72",
+      "name": "Повторная проверка чека (после паспорта)",
+      "say": "Спасибо, проверяем чек ещё раз."
+    }
+  ],
+  "events": [
+    {
+      "id": "booking_ready",
+      "source": "customer",
+      "match": [
+        "бронь готова",
+        "бронирование готово",
+        "забронировал",
+        "забронировала",
+        "забронировали",
+        "хочу забронировать",
+        "хочу снять"
+      ]
+    },
+    {
+      "id": "manager_cancels",
+      "source": "staff"
+    },
+    {
+      "id": "immediate_payment",
+      "source": "customer",
+      "match": [
+        "оплатил",
+        "оплатила",
+        "оплатили",
+        "оплачено",
+        "оплата прошла",
+        "перевел",
+        "перевела"
+      ]
+    },
+    {
+      "id": "guest_has_questions",
+      "source": "customer",
+      "match": [
+        "есть вопрос",
+        "есть вопросы",
+        "у меня вопрос",
+        "хочу спросить",
+        "можно вопрос"
+      ]
+    },
+    {
+      "id": "no_questions",
+      "source": "customer",
+      "match": [
+        "нет вопросов",
+        "вопросов нет",
+        "больше нет",
+        "все понятно",
+        "все ясно",
+        "это все"
+      ]
+    },
+    {
+      "id": "ask_based_question",
+      "source": "customer",
+      "match": [
+        "[any]"
+      ]
+    },
+    {
+      "id": "asked_and_paid",
+      "source": "customer",
+      "match": [
+        "оплатил",
+        "оплатила",
+        "оплатили",
+        "оплачено",
+        "оплата прошла",
+        "перевел",
+        "перевела"
+      ]
+    },
+    {
+      "id": "guest_declined",
+      "source": "customer",
+      "match": [
+        "отказываюсь",
+        "отменить",
+        "отмена",
+        "отменяю",
+        "передумал",
+        "передумала",
+        "не буду бронировать"
+      ]
+    },
+    {
+      "id": "go_to_chat",
+      "source": "customer"
+    },
+    {
+      "id": "rules_violation",
+      "source": "staff"
+    },
+    {
+      "id": "send_guide_without_details",
+      "source": "staff"
+    },
+    {
+      "id": "guide_sent_without_details",
+      "source": "staff"
+    },
+    {
+      "id": "arrival_time_received",
+      "source": "customer",
+      "match": [
+        "утром",
+        "днем",
+        "вечером",
+        "ночью",
+        "к обеду",
+        "re:(?<!\\d)\\d{1,2}([:.]\\d{2})?(?!\\d)"
+      ]
+    },
+    {
+      "id": "basic_question_while_waiting",
+      "source": "customer"
+    },
+    {
+      "id": "non_basic_question_while_waiting",
+      "source": "customer"
+    },
+    {
+      "id": "question_answered_while_waiting",
+      "source": "staff"
+    },
+    {
+      "id": "guest_on_site",
+      "source": "customer",
+      "match": [
+        "на месте",
+        "я приехал",
+        "я приехала",
+        "мы приехали",
+        "приехал",
+        "приехала",
+        "приехали",
+        "я тут",
+        "я здесь",
+        "у двери",
+        "у подъезда"
+      ]
+    },
+    {
+      "id": "weekday_friday_sunday",
+      "source": "staff"
+    },
+    {
+      "id": "weekday_monday_thursday",
+      "source": "staff"
+    },
+    {
+      "id": "stay_2plus_days",
+      "source": "staff"
+    },
+    {
+      "id": "stay_1_day",
+      "source": "staff"
+    },
+    {
+      "id": "passport_requested",
+      "source": "staff"
+    },
+    {
+      "id": "passport_and_prepayment_requested",
+      "source": "staff"
+    },
+    {
+      "id": "passport_sent",
+      "source": "customer",
+      "match": [
+        "[photo]"
+      ]
+    },
+    {
+      "id": "passport_not_sent",
+      "source": "customer",
+      "match": [
+        "не отправлю",
+        "не буду отправлять",
+        "не скину",
+        "нет паспорта",
+        "без паспорта"
+      ]
+    },
+    {
+      "id": "passport_timeout",
+      "source": "timer"
+    },
+    {
+      "id": "passport_timeout_event",
+      "source": "timer"
+    },
+    {
+      "id": "guide_and_payment_sent",
+      "source": "staff"
+    },
+    {
+      "id": "both_sent",
+      "source": "customer",
+      "match": [
+        "паспорт и чек",
+        "чек и паспорт",
+        "оба документа",
+        "все отправил",
+        "все отправила"
+      ]
+    },
+    {
+      "id": "only_passport_sent",
+      "source": "customer",
+      "match": [
+        "паспорт",
+        "[photo]"
+      ]
+    },
+    {
+      "id": "only_receipt_sent",
+      "source": "customer",
+      "match": [
+        "чек",
+        "квитанция",
+        "квитанцию",
+        "скрин оплаты",
+        "[photo]"
+      ]
+    },
+    {
+      "id": "run_passport_reader",
+      "source": "staff"
+    },
+    {
+      "id": "passport_reader_passed",
+      "source": "staff"
+    },
+    {
+      "id": "passport_reader_failed_blurry",
+      "source": "staff"
+    },
+    {
+      "id": "passport_reader_failed_minor",
+      "source": "system"
+    },
+    {
+      "id": "passport_reader_second_passed",
+      "source": "staff"
+    },
+    {
+      "id": "passport_reader_second_failed",
+      "source": "staff"
+    },
+    {
+      "id": "run_payment_check",
+      "source": "staff"
+    },
+    {
+      "id": "payment_check_passed",
+      "source": "staff"
+    },
+    {
+      "id": "payment_check_failed",
+      "source": "staff"
+    },
+    {
+      "id": "remind_receipt",
+      "source": "staff"
+    },
+    {
+      "id": "remind_passport",
+      "source": "staff"
+    },
+    {
+      "id": "admin_approved_passport",
+      "source": "staff"
+    },
+    {
+      "id": "admin_check_started",
+      "source": "staff"
+    },
+    {
+      "id": "guide_received",
+      "source": "customer",
+      "match": [
+        "получил",
+        "получила",
+        "получили"
+      ]
+    },
+    {
+      "id": "payment_wait_start",
+      "source": "staff"
+    },
+    {
+      "id": "payment_confirmed",
+      "source": "staff"
+    },
+    {
+      "id": "payment_deadline",
+      "source": "timer"
+    },
+    {
+      "id": "manager_extends",
+      "source": "staff"
+    },
+    {
+      "id": "late_payment",
+      "source": "customer",
+      "match": [
+        "оплатил",
+        "оплатила",
+        "оплатили",
+        "оплачено",
+        "оплата прошла",
+        "перевел",
+        "перевела"
+      ]
+    },
+    {
+      "id": "claims_filed",
+      "source": "customer",
+      "match": [
+        "претензия",
+        "претензии",
+        "жалоба",
+        "верните деньги",
+        "возврат"
+      ]
+    },
+    {
+      "id": "escalate_to_admin",
+      "source": "staff"
+    },
+    {
+      "id": "admin_resolved_cancel",
+      "source": "staff"
+    },
+    {
+      "id": "admin_resolved_payment",
+      "source": "staff"
+    },
+    {
+      "id": "admin_resolved_extend",
+      "source": "staff"
+    },
+    {
+      "id": "questions_check",
+      "source": "staff"
+    },
+    {
+      "id": "has_questions",
+      "source": "customer",
+      "match": [
+        "есть вопрос",
+        "есть вопросы",
+        "у меня вопрос",
+        "хочу спросить",
+        "можно вопрос"
+      ]
+    },
+    {
+      "id": "no_questions_after_payment",
+      "source": "customer",
+      "match": [
+        "оплатил",
+        "оплатила",
+        "оплатили",
+        "оплачено",
+        "оплата прошла",
+        "перевел",
+        "перевела"
+      ]
+    },
+    {
+      "id": "basic",
+      "source": "customer"
+    },
+    {
+      "id": "non_basic",
+      "source": "customer"
+    },
+    {
+      "id": "answer_question",
+      "source": "staff"
+    },
+    {
+      "id": "questions_left",
+      "source": "staff"
+    },
+    {
+      "id": "no_more_questions",
+      "source": "customer",
+      "match": [
+        "нет вопросов",
+        "вопросов нет",
+        "больше нет",
+        "все понятно",
+        "все ясно",
+        "это все"
+      ]
+    },
+    {
+      "id": "yes_more",
+      "source": "customer",
+      "match": [
+        "да",
+        "есть еще",
+        "еще вопрос",
+        "еще один вопрос"
+      ]
+    },
+    {
+      "id": "continue_answering",
+      "source": "staff"
+    },
+    {
+      "id": "guest_appeared",
+      "source": "customer"
+    },
+    {
+      "id": "guest_not_appeared",
+      "source": "customer"
+    },
+    {
+      "id": "no_show_event",
+      "source": "staff"
+    },
+    {
+      "id": "stay_completed_event",
+      "source": "system"
+    },
+    {
+      "id": "admin_answered",
+      "source": "staff"
+    },
+    {
+      "id": "proceed_to_payment",
+      "source": "staff"
+    },
+    {
+      "id": "new_event",
+      "name": "Передать администратору",
+      "description": "",
+      "source": "system"
+    },
+    {
+      "id": "new_event_2",
+      "name": "Ждать приезда гостя",
+      "description": "",
+      "source": "system"
+    },
+    {
+      "id": "new_event_3",
+      "name": "Гость пишет до приезда",
+      "description": "Любое сообщение гостя, пока он не написал, что приехал.",
+      "source": "customer",
+      "match": [
+        "[any]"
+      ]
+    },
+    {
+      "id": "new_event_4",
+      "name": "Гость приехал — к инструкции",
+      "description": "",
+      "source": "system"
+    },
+    {
+      "id": "new_event_5",
+      "name": "Гость ещё не приехал",
+      "description": "",
+      "source": "system"
+    },
+    {
+      "id": "new_event_6",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "item",
+      "name": "уважительно говорим что скинем инструкцию по приезду",
+      "description": "уважительно говорим что скинем инструкцию по приезду",
+      "source": "system"
+    },
+    {
+      "id": "new_event_7",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_8",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_9",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "item_2",
+      "name": "ждать вопроса",
+      "description": "ждать вопроса",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_10",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_11",
+      "name": "Напомнить о паспорте",
+      "description": "",
+      "source": "system"
+    },
+    {
+      "id": "new_event_12",
+      "name": "Снова ждать паспорт",
+      "description": "",
+      "source": "system"
+    },
+    {
+      "id": "new_event_13",
+      "name": "Отправить инструкцию без деталей",
+      "description": "",
+      "source": "system"
+    },
+    {
+      "id": "new_event_14",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "auto_instruction_check_waiting",
+      "name": "auto: instruction + check waiting",
+      "description": "auto: instruction + check waiting",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_15",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "auto_send_full_instruction",
+      "name": "auto: send full instruction",
+      "description": "auto: send full instruction",
+      "source": "customer"
+    },
+    {
+      "id": "send_full_instruction",
+      "name": "send full instruction",
+      "description": "send full instruction",
+      "source": "system"
+    },
+    {
+      "id": "new_event_16",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_17",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_18",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_19",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_20",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_21",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_22",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_23",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_24",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_25",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_26",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_27",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_28",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_29",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_30",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_31",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_32",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_33",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_34",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_35",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_36",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_37",
+      "name": "New event",
+      "description": "",
+      "source": "system"
+    },
+    {
+      "id": "new_event_38",
+      "name": "New event",
+      "description": "",
+      "source": "system"
+    },
+    {
+      "id": "new_event_39",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_40",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_41",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_42",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_43",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_44",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_45",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_46",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_47",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_48",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_49",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_50",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_51",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_52",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_53",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_54",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_55",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_56",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_57",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_58",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_59",
+      "name": "New event",
+      "description": "",
+      "source": "system"
+    },
+    {
+      "id": "new_event_60",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_61",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_62",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_63",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_64",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_65",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_66",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_67",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_68",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "passport_check",
+      "name": "passport_check",
+      "description": "passport_check",
+      "source": "system"
+    },
+    {
+      "id": "check_check",
+      "name": "check check",
+      "description": "check check",
+      "source": "system"
+    },
+    {
+      "id": "check_not_approved",
+      "name": "check not approved",
+      "description": "check not approved",
+      "source": "system"
+    },
+    {
+      "id": "check_approved",
+      "name": "check approved",
+      "description": "check approved",
+      "source": "system"
+    },
+    {
+      "id": "auto_passport_requsted",
+      "name": "auto:passport_requsted",
+      "description": "auto:passport_requsted",
+      "source": "customer"
+    },
+    {
+      "id": "auto_passport_requested",
+      "name": "auto:passport_requested",
+      "description": "auto:passport_requested",
+      "source": "system"
+    },
+    {
+      "id": "new_event_69",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_70",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "auto_run_passport_reader",
+      "name": "auto:run_passport_reader",
+      "description": "auto:run_passport_reader",
+      "source": "system"
+    },
+    {
+      "id": "passport_reader_passed_2",
+      "name": "passport_reader_passed",
+      "description": "passport_reader_passed",
+      "source": "system"
+    },
+    {
+      "id": "auto_escalate_to_admin",
+      "name": "auto:escalate_to_admin",
+      "description": "auto:escalate_to_admin",
+      "source": "system"
+    },
+    {
+      "id": "passport_reader_failed_blurry_2",
+      "name": "passport_reader_failed_blurry",
+      "description": "passport_reader_failed_blurry",
+      "source": "system"
+    },
+    {
+      "id": "auto_remind_passport",
+      "name": "auto:remind_passport",
+      "description": "auto:remind_passport",
+      "source": "customer"
+    },
+    {
+      "id": "auto_passport_reminder",
+      "name": "auto: passport_reminder",
+      "description": "auto: passport_reminder",
+      "source": "system"
+    },
+    {
+      "id": "new_event_71",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_72",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "passport_reader_failed_again",
+      "name": "passport_reader_failed_again",
+      "description": "passport_reader_failed_again",
+      "source": "customer"
+    },
+    {
+      "id": "passport_reader_second_failed_2",
+      "name": "passport_reader_second_failed",
+      "description": "passport_reader_second_failed",
+      "source": "system"
+    },
+    {
+      "id": "auto_escalate_to_admin_2",
+      "name": "auto: escalate_to_admin",
+      "description": "auto: escalate_to_admin",
+      "source": "system"
+    },
+    {
+      "id": "new_event_73",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "passport_reader_second_passed_2",
+      "name": "passport_reader_second_passed",
+      "description": "passport_reader_second_passed",
+      "source": "system"
+    },
+    {
+      "id": "check_reader_failed_blurry",
+      "name": "check_reader_failed_blurry",
+      "description": "check_reader_failed_blurry",
+      "source": "system"
+    },
+    {
+      "id": "new_event_74",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_75",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_76",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_77",
+      "name": "New event",
+      "description": "",
+      "source": "system"
+    },
+    {
+      "id": "new_event_78",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_79",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "auto_passport_requested_2",
+      "name": "auto: passport_requested",
+      "description": "auto: passport_requested",
+      "source": "system"
+    },
+    {
+      "id": "check_requested",
+      "name": "check_requested",
+      "description": "check_requested",
+      "source": "system"
+    },
+    {
+      "id": "passpart_checker_second_failed",
+      "name": "passpart_checker_second_failed",
+      "description": "passpart_checker_second_failed",
+      "source": "system"
+    },
+    {
+      "id": "new_event_80",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "auto_escalate_to_admin_3",
+      "name": "auto: escalate_to_admin",
+      "description": "auto: escalate_to_admin",
+      "source": "system"
+    },
+    {
+      "id": "check_check_2",
+      "name": "check check",
+      "description": "check check",
+      "source": "customer"
+    },
+    {
+      "id": "auto_send_full_instruction_2",
+      "name": "auto: send full instruction",
+      "description": "auto: send full instruction",
+      "source": "system"
+    },
+    {
+      "id": "auto_qiestions_check",
+      "name": "auto: qiestions_check",
+      "description": "auto: qiestions_check",
+      "source": "system"
+    },
+    {
+      "id": "auto_remind_to_send_passport",
+      "name": "auto:remind_to_send_passport",
+      "description": "auto:remind_to_send_passport",
+      "source": "customer"
+    },
+    {
+      "id": "auto_remind_to_send_check",
+      "name": "auto:remind_to_send_check",
+      "description": "auto:remind_to_send_check",
+      "source": "customer"
+    },
+    {
+      "id": "auto_check_requsted",
+      "name": "auto:check_requsted",
+      "description": "auto:check_requsted",
+      "source": "system"
+    },
+    {
+      "id": "check_reading_is_failed",
+      "name": "check_reading_is_failed",
+      "description": "check_reading_is_failed",
+      "source": "system"
+    },
+    {
+      "id": "new_event_81",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "check_reader_passed",
+      "name": "check_reader_passed",
+      "description": "check_reader_passed",
+      "source": "system"
+    },
+    {
+      "id": "passport_checker_failed",
+      "name": "passport_checker_failed",
+      "description": "passport_checker_failed",
+      "source": "system"
+    },
+    {
+      "id": "under_18",
+      "name": "under<18",
+      "description": "under<18",
+      "source": "system"
+    },
+    {
+      "id": "auto_passport_requsted_2",
+      "name": "auto:passport_requsted_2",
+      "description": "auto:passport_requsted_2",
+      "source": "system"
+    },
+    {
+      "id": "passport_reader",
+      "name": "passport_reader",
+      "description": "passport_reader",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_82",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "new_event_83",
+      "name": "New event",
+      "description": "",
+      "source": "customer"
+    },
+    {
+      "id": "passport_reader_second_passed_3",
+      "name": "passport_reader_second_passed",
+      "description": "passport_reader_second_passed",
+      "source": "system"
+    },
+    {
+      "id": "auto",
+      "name": "auto",
+      "description": "auto",
+      "source": "system"
+    },
+    {
+      "id": "check_reader_second_failed",
+      "name": "Чек снова не прошёл проверку",
+      "source": "system"
+    },
+    {
+      "id": "minor_refused",
+      "name": "Отказ: гость младше 18",
+      "source": "system"
+    }
+  ],
+  "guards": [
+    {
+      "id": "passport_present",
+      "description": "Паспорт гостя проверен и принят."
+    },
+    {
+      "id": "passport_missing",
+      "description": "Проверенного паспорта ещё нет."
+    },
+    {
+      "id": "receipt_present",
+      "description": "Гость прислал чек об оплате."
+    },
+    {
+      "id": "receipt_missing",
+      "description": "Чека об оплате ещё нет."
+    },
+    {
+      "id": "arrival_confirmed",
+      "description": "Гость написал, что он на месте."
+    },
+    {
+      "id": "arrival_not_confirmed",
+      "description": "Гость ещё не написал, что он на месте."
+    },
+    {
+      "id": "adult_verified_guard"
+    },
+    {
+      "id": "minor_guard"
+    },
+    {
+      "id": "payment_confirmed_guard"
+    },
+    {
+      "id": "questions_present"
+    },
+    {
+      "id": "questions_absent"
+    },
+    {
+      "id": "documents_complete"
+    },
+    {
+      "id": "arrival_weekend",
+      "description": "Заезд в пятницу, субботу или воскресенье.",
+      "when": "weekday in [\"fri\", \"sat\", \"sun\"]"
+    },
+    {
+      "id": "arrival_weekday",
+      "description": "Заезд с понедельника по четверг.",
+      "when": "weekday in [\"mon\", \"tue\", \"wed\", \"thu\"]"
+    },
+    {
+      "id": "stay_one_night",
+      "description": "Бронь на 1 сутки.",
+      "when": "nights <= 1"
+    },
+    {
+      "id": "stay_two_plus",
+      "description": "Бронь больше чем на 1 сутки.",
+      "when": "nights > 1"
+    }
+  ],
+  "actions": [
+    {
+      "id": "ask_arrival_time"
+    },
+    {
+      "id": "request_passport"
+    },
+    {
+      "id": "request_passport_and_prepayment"
+    },
+    {
+      "id": "remind_passport"
+    },
+    {
+      "id": "remind_receipt"
+    },
+    {
+      "id": "send_payment_terms_2plus"
+    },
+    {
+      "id": "send_guide_and_payment_notice"
+    },
+    {
+      "id": "send_guide"
+    },
+    {
+      "id": "notify_payment_received"
+    },
+    {
+      "id": "notify_payment_expired"
+    },
+    {
+      "id": "notify_extension"
+    },
+    {
+      "id": "notify_admin_escalation"
+    },
+    {
+      "id": "notify_admin_resolution"
+    },
+    {
+      "id": "notify_minor_rejection"
+    },
+    {
+      "id": "notify_documents_rejected"
+    },
+    {
+      "id": "send_general_info"
+    },
+    {
+      "id": "notify_no_show"
+    },
+    {
+      "id": "notify_stay_completed"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t1",
+      "from": "created",
+      "event": "booking_ready",
+      "to": "free_time"
+    },
+    {
+      "id": "t3",
+      "from": "created",
+      "event": "immediate_payment",
+      "to": "rent_is_paid"
+    },
+    {
+      "id": "t4",
+      "from": "free_time",
+      "event": "guest_has_questions",
+      "to": "new_state_37"
+    },
+    {
+      "id": "t5",
+      "from": "free_time",
+      "event": "no_questions",
+      "to": "new_state_54"
+    },
+    {
+      "id": "t6",
+      "from": "free_time",
+      "event": "immediate_payment",
+      "to": "rent_is_paid"
+    },
+    {
+      "id": "t7",
+      "from": "free_time",
+      "event": "manager_cancels",
+      "to": "cancelled"
+    },
+    {
+      "id": "t8",
+      "from": "new_state_54",
+      "event": "proceed_to_payment",
+      "to": "rent_is_paid"
+    },
+    {
+      "id": "t9",
+      "from": "new_state_37",
+      "event": "ask_based_question",
+      "to": "based_questions"
+    },
+    {
+      "id": "t10",
+      "from": "new_state_37",
+      "event": "no_more_questions",
+      "to": "new_state_38"
+    },
+    {
+      "id": "t11",
+      "from": "new_state_38",
+      "event": "no_questions_after_payment",
+      "to": "rent_is_paid"
+    },
+    {
+      "id": "t12",
+      "from": "based_questions",
+      "event": "asked_and_paid",
+      "to": "rent_is_paid"
+    },
+    {
+      "id": "t13",
+      "from": "based_questions",
+      "event": "guest_declined",
+      "to": "cancelled"
+    },
+    {
+      "id": "t19",
+      "from": "intsruction_without_details",
+      "event": "guide_sent_without_details",
+      "to": "new_state",
+      "auto": true
+    },
+    {
+      "id": "t20",
+      "from": "new_state",
+      "event": "arrival_time_received",
+      "to": "quest_is_waiting"
+    },
+    {
+      "id": "t21",
+      "from": "new_state",
+      "event": "basic_question_while_waiting",
+      "to": "based_quesitons_while_waiting"
+    },
+    {
+      "id": "t22",
+      "from": "new_state",
+      "event": "non_basic_question_while_waiting",
+      "to": "new_state_33"
+    },
+    {
+      "id": "t24",
+      "from": "based_quesitons_while_waiting",
+      "event": "question_answered_while_waiting",
+      "to": "new_state"
+    },
+    {
+      "id": "t25",
+      "from": "new_state_33",
+      "event": "escalate_to_admin",
+      "to": "new_state_34",
+      "auto": true
+    },
+    {
+      "id": "t26",
+      "from": "new_state_34",
+      "event": "admin_answered",
+      "to": "new_state"
+    },
+    {
+      "id": "t27",
+      "from": "quest_is_waiting",
+      "event": "guest_on_site",
+      "to": "little_points",
+      "set_facts": {
+        "arrival_confirmed": true,
+        "arrival_not_confirmed": false
+      }
+    },
+    {
+      "id": "t28",
+      "from": "little_points",
+      "event": "weekday_friday_sunday",
+      "to": "new_state_3",
+      "guard": "arrival_weekend",
+      "auto": true
+    },
+    {
+      "id": "t29",
+      "from": "little_points",
+      "event": "weekday_monday_thursday",
+      "to": "new_state_4",
+      "guard": "arrival_weekday",
+      "auto": true
+    },
+    {
+      "id": "t30",
+      "from": "new_state_3",
+      "event": "stay_2plus_days",
+      "to": "new_state_12",
+      "guard": "stay_two_plus",
+      "auto": true
+    },
+    {
+      "id": "t31",
+      "from": "new_state_3",
+      "event": "stay_1_day",
+      "to": "new_state_14",
+      "guard": "stay_one_night",
+      "auto": true
+    },
+    {
+      "id": "t32",
+      "from": "new_state_4",
+      "event": "stay_2plus_days",
+      "to": "new_state_12",
+      "guard": "stay_two_plus",
+      "auto": true
+    },
+    {
+      "id": "t33",
+      "from": "new_state_4",
+      "event": "stay_1_day",
+      "to": "new_state_14",
+      "guard": "stay_one_night",
+      "auto": true
+    },
+    {
+      "id": "t34",
+      "from": "new_state_12",
+      "event": "passport_requested",
+      "to": "waiting_for_passprot",
+      "auto": true
+    },
+    {
+      "id": "t36",
+      "from": "new_state_14",
+      "event": "passport_and_prepayment_requested",
+      "to": "new_state_5",
+      "auto": true
+    },
+    {
+      "id": "t37",
+      "from": "new_state_5",
+      "event": "manager_cancels",
+      "to": "cancelled"
+    },
+    {
+      "id": "t38",
+      "from": "waiting_for_passprot",
+      "event": "passport_sent",
+      "to": "new_state_44"
+    },
+    {
+      "id": "t39",
+      "from": "waiting_for_passprot",
+      "event": "passport_not_sent",
+      "to": "new_state_32"
+    },
+    {
+      "id": "t41",
+      "from": "waiting_for_passprot",
+      "event": "passport_timeout",
+      "to": "new_state_46"
+    },
+    {
+      "id": "t46",
+      "from": "new_state_46",
+      "event": "passport_timeout_event",
+      "to": "cancelled"
+    },
+    {
+      "id": "t43",
+      "from": "new_state_44",
+      "event": "run_passport_reader",
+      "to": "new_state_43",
+      "auto": true
+    },
+    {
+      "id": "t44",
+      "from": "new_state_43",
+      "event": "passport_reader_passed",
+      "to": "new_state_36",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t47",
+      "from": "new_state_43",
+      "event": "passport_reader_failed_blurry",
+      "to": "new_state_35"
+    },
+    {
+      "id": "t_new_b",
+      "from": "new_state_43",
+      "event": "passport_reader_failed_minor",
+      "to": "new_state_42"
+    },
+    {
+      "id": "t48",
+      "from": "new_state_35",
+      "event": "remind_passport",
+      "to": "new_state_45",
+      "auto": true
+    },
+    {
+      "id": "t_new_c",
+      "from": "new_state_45",
+      "event": "passport_sent",
+      "to": "new_state_57"
+    },
+    {
+      "id": "t_new_e",
+      "from": "new_state_57",
+      "event": "passport_reader_second_passed",
+      "to": "new_state_36",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t_new_f",
+      "from": "new_state_57",
+      "event": "passport_reader_second_failed",
+      "to": "new_state_47"
+    },
+    {
+      "id": "t_new_g",
+      "from": "new_state_57",
+      "event": "passport_reader_failed_minor",
+      "to": "new_state_42"
+    },
+    {
+      "id": "t101",
+      "from": "new_state_47",
+      "event": "escalate_to_admin",
+      "to": "new_state_9",
+      "auto": true
+    },
+    {
+      "id": "t76",
+      "from": "new_state_42",
+      "event": "minor_refused",
+      "to": "cancelled",
+      "auto": true
+    },
+    {
+      "id": "t50",
+      "from": "new_state_8",
+      "event": "payment_wait_start",
+      "to": "new_state_6",
+      "auto": true
+    },
+    {
+      "id": "t51",
+      "from": "new_state_6",
+      "event": "payment_confirmed",
+      "to": "new_state_10"
+    },
+    {
+      "id": "t52",
+      "from": "new_state_6",
+      "event": "payment_deadline",
+      "to": "new_state_13"
+    },
+    {
+      "id": "t58",
+      "from": "new_state_13",
+      "event": "late_payment",
+      "to": "new_state_51"
+    },
+    {
+      "id": "t59",
+      "from": "new_state_13",
+      "event": "claims_filed",
+      "to": "new_state_15"
+    },
+    {
+      "id": "t60",
+      "from": "new_state_13",
+      "event": "escalate_to_admin",
+      "to": "new_state_9"
+    },
+    {
+      "id": "t61",
+      "from": "new_state_13",
+      "event": "manager_cancels",
+      "to": "cancelled"
+    },
+    {
+      "id": "t62",
+      "from": "new_state_51",
+      "event": "payment_confirmed",
+      "to": "new_state_10"
+    },
+    {
+      "id": "t63",
+      "from": "new_state_15",
+      "event": "escalate_to_admin",
+      "to": "new_state_9",
+      "auto": true
+    },
+    {
+      "id": "t65",
+      "from": "new_state_9",
+      "event": "admin_resolved_payment",
+      "to": "new_state_17",
+      "guard": "passport_present"
+    },
+    {
+      "id": "t66",
+      "from": "new_state_9",
+      "event": "admin_resolved_extend",
+      "to": "new_state_6"
+    },
+    {
+      "id": "t_new_h",
+      "from": "new_state_9",
+      "event": "admin_approved_passport",
+      "to": "new_state_17",
+      "guard": "receipt_present",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t40",
+      "from": "new_state_5",
+      "event": "only_passport_sent",
+      "to": "new_state_7"
+    },
+    {
+      "id": "t45",
+      "from": "new_state_5",
+      "event": "only_receipt_sent",
+      "to": "new_state_16",
+      "set_facts": {
+        "receipt_present": true,
+        "receipt_missing": false
+      }
+    },
+    {
+      "id": "t77",
+      "from": "new_state_17",
+      "event": "auto_qiestions_check",
+      "to": "new_state_18",
+      "auto": true
+    },
+    {
+      "id": "t78",
+      "from": "new_state_10",
+      "event": "questions_check",
+      "to": "new_state_18",
+      "auto": true
+    },
+    {
+      "id": "t79",
+      "from": "new_state_18",
+      "event": "has_questions",
+      "to": "new_state_19"
+    },
+    {
+      "id": "t81",
+      "from": "new_state_19",
+      "event": "basic",
+      "to": "new_state_21"
+    },
+    {
+      "id": "t82",
+      "from": "new_state_19",
+      "event": "non_basic",
+      "to": "new_state_22"
+    },
+    {
+      "id": "t84",
+      "from": "new_state_21",
+      "event": "answer_question",
+      "to": "new_state_24"
+    },
+    {
+      "id": "t85",
+      "from": "new_state_22",
+      "event": "escalate_to_admin",
+      "to": "new_state_23",
+      "auto": true
+    },
+    {
+      "id": "t86",
+      "from": "new_state_23",
+      "event": "admin_answered",
+      "to": "new_state_24"
+    },
+    {
+      "id": "t87",
+      "from": "new_state_24",
+      "event": "questions_left",
+      "to": "new_state_25"
+    },
+    {
+      "id": "t88",
+      "from": "new_state_25",
+      "event": "no_more_questions",
+      "to": "new_state_26"
+    },
+    {
+      "id": "t89",
+      "from": "new_state_25",
+      "event": "yes_more",
+      "to": "new_state_27"
+    },
+    {
+      "id": "t91",
+      "from": "new_state_27",
+      "event": "continue_answering",
+      "to": "new_state_24"
+    },
+    {
+      "id": "t2",
+      "from": "new_state_32",
+      "event": "new_event_11",
+      "to": "new_state_11",
+      "auto": true
+    },
+    {
+      "id": "t15",
+      "from": "new_state_11",
+      "event": "new_event_12",
+      "to": "waiting_for_passprot",
+      "auto": true
+    },
+    {
+      "id": "t14",
+      "from": "rent_is_paid",
+      "event": "new_event_13",
+      "to": "intsruction_without_details",
+      "auto": true
+    },
+    {
+      "id": "t_fix_9_cancel",
+      "from": "new_state_9",
+      "event": "admin_resolved_cancel",
+      "to": "cancelled"
+    },
+    {
+      "id": "t_fix_9_passport",
+      "from": "new_state_9",
+      "event": "admin_approved_passport",
+      "to": "new_state_36",
+      "guard": "receipt_missing",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t_fix_18_no",
+      "from": "new_state_18",
+      "event": "no_more_questions",
+      "to": "new_state_26"
+    },
+    {
+      "id": "t_fix_done",
+      "from": "new_state_26",
+      "event": "stay_completed_event",
+      "to": "stay_completed",
+      "auto": true
+    },
+    {
+      "id": "t16",
+      "from": "new_state_36",
+      "event": "send_full_instruction",
+      "to": "new_state_8",
+      "auto": true
+    },
+    {
+      "id": "t17",
+      "from": "new_state_7",
+      "event": "passport_check",
+      "to": "new_state_2",
+      "auto": true
+    },
+    {
+      "id": "t18",
+      "from": "new_state_16",
+      "event": "check_check",
+      "to": "new_state_20",
+      "auto": true
+    },
+    {
+      "id": "t23",
+      "from": "new_state_2",
+      "event": "passport_reader_passed_2",
+      "to": "new_state_28",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t35",
+      "from": "new_state_2",
+      "event": "passport_checker_failed",
+      "to": "new_state_29"
+    },
+    {
+      "id": "t42",
+      "from": "new_state_20",
+      "event": "check_approved",
+      "to": "new_state_30",
+      "set_facts": {
+        "receipt_present": true,
+        "receipt_missing": false
+      }
+    },
+    {
+      "id": "t49",
+      "from": "new_state_20",
+      "event": "check_not_approved",
+      "to": "new_state_31",
+      "set_facts": {
+        "receipt_present": false,
+        "receipt_missing": true
+      }
+    },
+    {
+      "id": "t53",
+      "from": "new_state_28",
+      "event": "auto_check_requsted",
+      "to": "new_state_39",
+      "auto": true,
+      "guard": "receipt_missing"
+    },
+    {
+      "id": "t55",
+      "from": "new_state_30",
+      "event": "auto_passport_requested",
+      "to": "new_state_40",
+      "auto": true
+    },
+    {
+      "id": "t57",
+      "from": "new_state_29",
+      "event": "under_18",
+      "to": "new_state_42"
+    },
+    {
+      "id": "t67",
+      "from": "new_state_29",
+      "event": "auto_passport_requsted_2",
+      "to": "new_state_49"
+    },
+    {
+      "id": "t68",
+      "from": "new_state_49",
+      "event": "passport_sent",
+      "to": "new_state_50"
+    },
+    {
+      "id": "t71",
+      "from": "new_state_50",
+      "event": "new_event_37",
+      "to": "new_state_9"
+    },
+    {
+      "id": "t64",
+      "from": "new_state_41",
+      "event": "new_event_38",
+      "to": "new_state_9",
+      "auto": true
+    },
+    {
+      "id": "t69",
+      "from": "new_state_31",
+      "event": "check_reader_failed_blurry",
+      "to": "new_state_48"
+    },
+    {
+      "id": "t70",
+      "from": "new_state_31",
+      "event": "rules_violation",
+      "to": "new_state_52"
+    },
+    {
+      "id": "t72",
+      "from": "new_state_52",
+      "event": "auto_escalate_to_admin",
+      "to": "new_state_9",
+      "auto": true
+    },
+    {
+      "id": "t54",
+      "from": "new_state_39",
+      "event": "only_receipt_sent",
+      "to": "new_state_53",
+      "set_facts": {
+        "receipt_present": true,
+        "receipt_missing": false
+      }
+    },
+    {
+      "id": "t73",
+      "from": "new_state_53",
+      "event": "check_reading_is_failed",
+      "to": "new_state_58",
+      "set_facts": {
+        "receipt_present": false,
+        "receipt_missing": true
+      }
+    },
+    {
+      "id": "t74",
+      "from": "new_state_53",
+      "event": "check_reader_passed",
+      "to": "new_state_59",
+      "set_facts": {
+        "receipt_present": true,
+        "receipt_missing": false
+      }
+    },
+    {
+      "id": "t75",
+      "from": "new_state_55",
+      "event": "passport_reader_passed_2",
+      "to": "new_state_60",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t83",
+      "from": "new_state_55",
+      "event": "passport_reader_failed_blurry_2",
+      "to": "new_state_61"
+    },
+    {
+      "id": "t92",
+      "from": "new_state_58",
+      "event": "auto",
+      "to": "new_state_41"
+    },
+    {
+      "id": "t95",
+      "from": "new_state_64",
+      "event": "new_event_59",
+      "to": "new_state_9",
+      "auto": true
+    },
+    {
+      "id": "t96",
+      "from": "new_state_61",
+      "event": "auto_passport_reminder",
+      "to": "new_state_65",
+      "auto": true
+    },
+    {
+      "id": "t99",
+      "from": "new_state_66",
+      "event": "auto_escalate_to_admin_2",
+      "to": "new_state_9",
+      "auto": true
+    },
+    {
+      "id": "t102",
+      "from": "new_state_60",
+      "event": "auto_send_full_instruction_2",
+      "to": "new_state_17",
+      "auto": true
+    },
+    {
+      "id": "t103",
+      "from": "new_state_59",
+      "event": "auto_send_full_instruction_2",
+      "to": "new_state_17",
+      "auto": true
+    },
+    {
+      "id": "t56",
+      "from": "new_state_40",
+      "event": "passport_sent",
+      "to": "new_state_56"
+    },
+    {
+      "id": "t104",
+      "from": "new_state_56",
+      "event": "auto_run_passport_reader",
+      "to": "new_state_55",
+      "auto": true
+    },
+    {
+      "id": "t100",
+      "from": "new_state_65",
+      "event": "passport_sent",
+      "to": "new_state_67"
+    },
+    {
+      "id": "t98",
+      "from": "new_state_67",
+      "event": "passport_reader_second_failed_2",
+      "to": "new_state_66"
+    },
+    {
+      "id": "t105",
+      "from": "new_state_67",
+      "event": "passport_reader_second_passed_2",
+      "to": "new_state_60",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t106",
+      "from": "new_state_48",
+      "event": "check_requested",
+      "to": "new_state_68",
+      "auto": true
+    },
+    {
+      "id": "t107",
+      "from": "new_state_68",
+      "event": "only_receipt_sent",
+      "to": "new_state_69",
+      "set_facts": {
+        "receipt_present": true,
+        "receipt_missing": false
+      }
+    },
+    {
+      "id": "t108",
+      "from": "new_state_69",
+      "event": "passpart_checker_second_failed",
+      "to": "new_state_70",
+      "set_facts": {
+        "receipt_present": false,
+        "receipt_missing": true
+      }
+    },
+    {
+      "id": "t109",
+      "from": "new_state_69",
+      "event": "new_event_77",
+      "to": "new_state_71",
+      "set_facts": {
+        "receipt_present": true,
+        "receipt_missing": false
+      }
+    },
+    {
+      "id": "t110",
+      "from": "new_state_71",
+      "event": "auto_passport_requested_2",
+      "to": "new_state_40",
+      "auto": true
+    },
+    {
+      "id": "t111",
+      "from": "new_state_70",
+      "event": "auto_escalate_to_admin_3",
+      "to": "new_state_9",
+      "auto": true
+    },
+    {
+      "id": "t90",
+      "from": "new_state_58",
+      "event": "auto_check_requsted",
+      "to": "new_state_63"
+    },
+    {
+      "id": "t93",
+      "from": "new_state_50",
+      "event": "passport_checker_failed",
+      "to": "new_state_47"
+    },
+    {
+      "id": "t112",
+      "from": "new_state_50",
+      "event": "passport_reader_second_passed_3",
+      "to": "new_state_28",
+      "set_facts": {
+        "passport_present": true,
+        "passport_missing": false
+      }
+    },
+    {
+      "id": "t_fix_63_send",
+      "from": "new_state_63",
+      "event": "only_receipt_sent",
+      "to": "new_state_72",
+      "set_facts": {
+        "receipt_present": true,
+        "receipt_missing": false
+      }
+    },
+    {
+      "id": "t_fix_72_fail",
+      "from": "new_state_72",
+      "event": "check_reader_second_failed",
+      "to": "new_state_64",
+      "set_facts": {
+        "receipt_present": false,
+        "receipt_missing": true
+      }
+    },
+    {
+      "id": "t_fix_72_pass",
+      "from": "new_state_72",
+      "event": "check_reader_passed",
+      "to": "new_state_59"
+    },
+    {
+      "id": "t_fix_65_nopass",
+      "from": "new_state_9",
+      "event": "admin_resolved_payment",
+      "to": "new_state_65",
+      "guard": "passport_missing"
+    },
+    {
+      "id": "t_fix_minor_new_state_2",
+      "from": "new_state_2",
+      "event": "passport_reader_failed_minor",
+      "to": "new_state_42"
+    },
+    {
+      "id": "t_fix_minor_new_state_55",
+      "from": "new_state_55",
+      "event": "passport_reader_failed_minor",
+      "to": "new_state_42"
+    },
+    {
+      "id": "t_fix_minor_new_state_67",
+      "from": "new_state_67",
+      "event": "passport_reader_failed_minor",
+      "to": "new_state_42"
+    },
+    {
+      "id": "t_fix_minor_new_state_50",
+      "from": "new_state_50",
+      "event": "passport_reader_failed_minor",
+      "to": "new_state_42"
+    },
+    {
+      "id": "t_fix_46_late",
+      "from": "new_state_46",
+      "event": "passport_sent",
+      "to": "new_state_44"
+    },
+    {
+      "id": "t_fix_wait_onsite",
+      "from": "new_state",
+      "event": "guest_on_site",
+      "to": "little_points",
+      "set_facts": {
+        "arrival_confirmed": true,
+        "arrival_not_confirmed": false
+      }
+    },
+    {
+      "id": "t_fix_both",
+      "from": "new_state_5",
+      "event": "both_sent",
+      "to": "new_state_7",
+      "set_facts": {
+        "receipt_present": true,
+        "receipt_missing": false
+      }
+    },
+    {
+      "id": "t_fix_28_have_receipt",
+      "from": "new_state_28",
+      "event": "auto_check_requsted",
+      "to": "new_state_53",
+      "guard": "receipt_present",
+      "auto": true
+    }
+  ],
+  "timers": [
+    {
+      "id": "payment_timer",
+      "in_state": "new_state_6",
+      "after_seconds": 420,
+      "event": "payment_deadline"
+    },
+    {
+      "id": "passport_timer",
+      "in_state": "waiting_for_passprot",
+      "after_seconds": 1800,
+      "event": "passport_timeout"
+    },
+    {
+      "id": "passport_cancel_timer",
+      "in_state": "new_state_46",
+      "after_seconds": 900,
+      "event": "passport_timeout_event"
+    }
+  ],
+  "layout": {
+    "created": {
+      "x": -2730,
+      "y": 170
+    },
+    "cancelled": {
+      "x": 530,
+      "y": 1460
+    },
+    "free_time": {
+      "x": -2230,
+      "y": 170
+    },
+    "new_state_54": {
+      "x": -1670,
+      "y": -90
+    },
+    "rent_is_paid": {
+      "x": -1530,
+      "y": -580
+    },
+    "based_questions": {
+      "x": -550,
+      "y": 180
+    },
+    "intsruction_without_details": {
+      "x": -1140,
+      "y": -1240
+    },
+    "new_state": {
+      "x": -630,
+      "y": -1240
+    },
+    "quest_is_waiting": {
+      "x": 150,
+      "y": -1240
+    },
+    "based_quesitons_while_waiting": {
+      "x": 150,
+      "y": -1100
+    },
+    "little_points": {
+      "x": 500,
+      "y": -1250
+    },
+    "new_state_3": {
+      "x": 500,
+      "y": -900
+    },
+    "new_state_4": {
+      "x": 500,
+      "y": -1450
+    },
+    "new_state_12": {
+      "x": 870,
+      "y": -1230
+    },
+    "new_state_14": {
+      "x": 870,
+      "y": -1450
+    },
+    "waiting_for_passprot": {
+      "x": 1510,
+      "y": -1210
+    },
+    "new_state_44": {
+      "x": 1810,
+      "y": -1480
+    },
+    "new_state_46": {
+      "x": 2090,
+      "y": -1220
+    },
+    "new_state_8": {
+      "x": 3040,
+      "y": -2010
+    },
+    "new_state_5": {
+      "x": -370,
+      "y": -3320
+    },
+    "new_state_17": {
+      "x": 3840,
+      "y": -2320
+    },
+    "new_state_6": {
+      "x": 3380,
+      "y": -2060
+    },
+    "new_state_10": {
+      "x": 3800,
+      "y": -1970
+    },
+    "new_state_13": {
+      "x": 2690,
+      "y": -1480
+    },
+    "new_state_51": {
+      "x": 3590,
+      "y": -1180
+    },
+    "new_state_15": {
+      "x": 2240,
+      "y": -1480
+    },
+    "new_state_9": {
+      "x": 2290,
+      "y": -40
+    },
+    "new_state_18": {
+      "x": 4130,
+      "y": -1960
+    },
+    "new_state_19": {
+      "x": 4140,
+      "y": -1630
+    },
+    "new_state_21": {
+      "x": 4860,
+      "y": -1620
+    },
+    "new_state_22": {
+      "x": 4130,
+      "y": -1100
+    },
+    "new_state_23": {
+      "x": 4130,
+      "y": -880
+    },
+    "new_state_24": {
+      "x": 4870,
+      "y": -1350
+    },
+    "new_state_25": {
+      "x": 4890,
+      "y": -870
+    },
+    "new_state_26": {
+      "x": 5320,
+      "y": -1350
+    },
+    "new_state_27": {
+      "x": 4600,
+      "y": -870
+    },
+    "new_state_32": {
+      "x": 1510,
+      "y": -1480
+    },
+    "new_state_33": {
+      "x": -630,
+      "y": -1470
+    },
+    "new_state_34": {
+      "x": 150,
+      "y": -1460
+    },
+    "new_state_37": {
+      "x": -1720,
+      "y": 170
+    },
+    "new_state_38": {
+      "x": -1260,
+      "y": -160
+    },
+    "new_state_7": {
+      "x": 30,
+      "y": -3540
+    },
+    "new_state_16": {
+      "x": 30,
+      "y": -3200
+    },
+    "new_state_42": {
+      "x": 2550,
+      "y": -2790
+    },
+    "new_state_43": {
+      "x": 1810,
+      "y": -1680
+    },
+    "new_state_36": {
+      "x": 2280,
+      "y": -1670
+    },
+    "new_state_35": {
+      "x": 1810,
+      "y": -1920
+    },
+    "new_state_45": {
+      "x": 1810,
+      "y": -2080
+    },
+    "new_state_47": {
+      "x": 2520,
+      "y": -1910
+    },
+    "new_state_57": {
+      "x": 2530,
+      "y": -2070
+    },
+    "new_state_11": {
+      "x": 1190,
+      "y": -1430
+    },
+    "stay_completed": {
+      "x": 5890,
+      "y": -1580
+    },
+    "new_state_2": {
+      "x": 390,
+      "y": -3910
+    },
+    "new_state_20": {
+      "x": 420,
+      "y": -3190
+    },
+    "new_state_28": {
+      "x": 1020,
+      "y": -3800
+    },
+    "new_state_29": {
+      "x": 860,
+      "y": -4120
+    },
+    "new_state_30": {
+      "x": 890,
+      "y": -3150
+    },
+    "new_state_31": {
+      "x": 750,
+      "y": -2950
+    },
+    "new_state_39": {
+      "x": 470,
+      "y": -3660
+    },
+    "new_state_40": {
+      "x": 460,
+      "y": -3480
+    },
+    "new_state_41": {
+      "x": 1410,
+      "y": -4260
+    },
+    "new_state_49": {
+      "x": 470,
+      "y": -4230
+    },
+    "new_state_50": {
+      "x": 1040,
+      "y": -4470
+    },
+    "new_state_48": {
+      "x": 580,
+      "y": -2630
+    },
+    "new_state_52": {
+      "x": 1230,
+      "y": -2880
+    },
+    "new_state_53": {
+      "x": 1760,
+      "y": -3730
+    },
+    "new_state_55": {
+      "x": 1770,
+      "y": -3430
+    },
+    "new_state_58": {
+      "x": 1840,
+      "y": -4210
+    },
+    "new_state_59": {
+      "x": 2450,
+      "y": -3770
+    },
+    "new_state_60": {
+      "x": 2420,
+      "y": -3490
+    },
+    "new_state_61": {
+      "x": 2070,
+      "y": -2980
+    },
+    "new_state_63": {
+      "x": 2620,
+      "y": -4350
+    },
+    "new_state_64": {
+      "x": 3420,
+      "y": -4440
+    },
+    "new_state_65": {
+      "x": 2590,
+      "y": -3100
+    },
+    "new_state_66": {
+      "x": 3600,
+      "y": -4240
+    },
+    "new_state_56": {
+      "x": 930,
+      "y": -3480
+    },
+    "new_state_67": {
+      "x": 2940,
+      "y": -3720
+    },
+    "new_state_68": {
+      "x": 780,
+      "y": -2400
+    },
+    "new_state_69": {
+      "x": 1090,
+      "y": -2170
+    },
+    "new_state_70": {
+      "x": 1350,
+      "y": -1940
+    },
+    "new_state_71": {
+      "x": 1210,
+      "y": -2640
+    },
+    "new_state_72": {
+      "x": 3020,
+      "y": -4450
+    }
+  },
+  "variables": [
+    {
+      "id": "nights",
+      "name": "Количество суток",
+      "type": "number",
+      "default": 2,
+      "min": 1
+    },
+    {
+      "id": "weekday",
+      "name": "День недели заезда",
+      "type": "choice",
+      "auto": "weekday",
+      "default": "wed",
+      "options": [
+        {
+          "value": "mon",
+          "label": "понедельник"
+        },
+        {
+          "value": "tue",
+          "label": "вторник"
+        },
+        {
+          "value": "wed",
+          "label": "среда"
+        },
+        {
+          "value": "thu",
+          "label": "четверг"
+        },
+        {
+          "value": "fri",
+          "label": "пятница"
+        },
+        {
+          "value": "sat",
+          "label": "суббота"
+        },
+        {
+          "value": "sun",
+          "label": "воскресенье"
+        }
+      ]
+    },
+    {
+      "id": "hour",
+      "name": "Час сейчас",
+      "type": "number",
+      "auto": "hour",
+      "default": 15,
+      "min": 0,
+      "max": 23
+    }
+  ],
+  "initial_facts": {
+    "passport_missing": true,
+    "receipt_missing": true,
+    "arrival_not_confirmed": true
+  },
+  "fallback_message": "Извините, я вас не понял. Напишите, пожалуйста, по-другому.",
+  "ai_instructions": "Отвечай вежливо и коротко, на языке гостя. Действуй строго по сценарию: не отправляй инструкцию по заселению, коды и адрес раньше, чем это разрешает сценарий. Не подтверждай оплату и проверку паспорта сам. Учитывай известные данные брони (количество суток, день недели, час) и не спрашивай их у гостя. Если вопрос не по сценарию, скажи, что ответит администратор."
+}

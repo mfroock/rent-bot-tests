@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booking details</title>
+<link rel="stylesheet" href="/ui/style.css">
+<style>
+  html, body { height: auto; min-height: 100%; }
+  body { background: var(--bg-app); }
+  .bk-top { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: var(--side); border-bottom: 1px solid var(--line); }
+  .bk-top a.back { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .bk-top form { flex: 1; display: flex; gap: 8px; min-width: 260px; }
+  .bk-top input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--input); color: var(--text); font: inherit; }
+  .tabs { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--hover); }
+  .tabs button { border: 0; border-radius: 9px; padding: 6px 16px; background: transparent; font-weight: 600; color: var(--muted); }
+  .tabs button.on { background: var(--side); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--side); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .card h2 { margin: 0 0 12px; font-size: 16px; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .head h1 { margin: 0; font-size: 22px; }
+  .head .links { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+  .head .links a { color: var(--accent); font-weight: 600; text-decoration: none; padding: 6px 8px; border-radius: 8px; }
+  .head .links a:hover { background: var(--hover); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  .grid .card { margin: 0; }
+  .stay { display: flex; align-items: center; gap: 14px; }
+  .stay > div { flex: 1; padding: 12px; border-radius: 12px; background: var(--hover); }
+  .stay .lbl { display: block; color: var(--muted); font-size: 12px; }
+  .stay b { display: block; font-size: 18px; margin: 2px 0; }
+  .stay .arrow { flex: none; padding: 0; background: none; color: var(--muted); font-size: 20px; }
+  .kv { grid-template-columns: minmax(120px, 38%) 1fr; }
+  .money dd { text-align: right; font-variant-numeric: tabular-nums; }
+  .money dt.total, .money dd.total { font-weight: 700; color: var(--text); border-top: 1px solid var(--line); padding-top: 5px; }
+  .msgs { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+  .m { max-width: 80%; padding: 6px 10px; border-radius: 12px; background: var(--hover); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .m.you { align-self: flex-end; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .m.system { align-self: center; font-size: 13px; color: var(--muted); background: transparent; border: 1px dashed var(--line); }
+  .m small { display: block; color: var(--muted); font-size: 11px; }
+  .other { padding: 6px 0; border-top: 1px solid var(--line); }
+  .note { color: var(--muted); font-size: 13px; }
+  .err { padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
+  .empty { text-align: center; color: var(--muted); padding: 60px 16px; }
+  /* JSON (Postman-like) */
+  .pm { display: grid; grid-template-columns: 300px 1fr; gap: 14px; align-items: start; }
+  .reqs { background: var(--side); border-radius: 14px; overflow: hidden; position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow-y: auto; }
+  .reqs button { display: flex; width: 100%; align-items: center; gap: 8px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; }
+  .reqs button:hover { background: var(--hover); }
+  .reqs button.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .reqs .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .verb { font: 700 11px ui-monospace, Menlo, Consolas, monospace; color: var(--ok); }
+  .code { font: 600 12px ui-monospace, Menlo, Consolas, monospace; }
+  .code.ok { color: var(--ok); } .code.bad { color: var(--bad); }
+  .ms { color: var(--muted); font-size: 12px; }
+  .pane { background: var(--side); border-radius: 14px; overflow: hidden; min-width: 0; }
+  .urlbar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); font: 13px ui-monospace, Menlo, Consolas, monospace; }
+  .urlbar .u { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .resbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .resbar .sp { flex: 1; }
+  .json { margin: 0; padding: 12px 14px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto; white-space: pre; }
+  .json details { padding-left: 0; }
+  .json details > summary { list-style: none; cursor: pointer; }
+  .json details > summary::-webkit-details-marker { display: none; }
+  .json details > summary::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--muted); }
+  .json details[open] > summary::before { content: "▾"; }
+  .json .in { padding-left: 1.6em; border-left: 1px dotted var(--line); margin-left: .35em; }
+  .json .leaf { padding-left: 1.1em; }
+  .k { color: #a626a4; } .s { color: #50a14f; } .n { color: #c18401; } .b { color: #0184bc; } .z { color: var(--muted); }
+  .hint-n { color: var(--muted); }
+  @media (prefers-color-scheme: dark) { .k { color: #c678dd; } .s { color: #98c379; } .n { color: #e5c07b; } .b { color: #56b6c2; } }
+  @media (max-width: 760px) {
+    .pm { grid-template-columns: 1fr; }
+    .reqs { position: static; max-height: 260px; }
+    .stay { flex-direction: column; align-items: stretch; }
+    .stay .arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="bk-top">
+  <a class="back" href="/">← Inbox</a>
+  <form id="form">
+    <input id="q" type="text" placeholder="Chat id or link (u2i-...), or order link or number" autocomplete="off" spellcheck="false">
+    <button class="primary" type="submit">Load</button>
+  </form>
+  <div class="tabs" role="tablist">
+    <button id="tabText" class="on" type="button" role="tab">Details</button>
+    <button id="tabJson" type="button" role="tab">JSON</button>
+  </div>
+</header>
+<main id="out"><div class="empty">Paste an Avito chat id or link, or an order link, and press Load.</div></main>
+<script src="/ui/booking.js"></script>
+</body>
+</html>
