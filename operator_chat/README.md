@@ -35,6 +35,11 @@ The debt of a guest is in each chat: the **Debt** button at the top of the chat.
 - **AI reply** (top of a chat): by default the AI does not answer on its own. New guest messages mark the chat
   **Waiting** and pop up a toast; press **AI reply (N)** and the AI answers all N new messages in one go. Or just write
   to the guest yourself. Settings → "When the AI answers" → "Automatically" brings back the old behaviour.
+- **Draft: see what the bot wants to write** — Settings → "What the AI writes" → "Shows it to me first". Then every
+  reply of the bot/AI (also after Review approvals, timers and the check-out message) waits in a box above your message
+  field instead of going to the guest; the chat gets a **Draft** flag and a toast. **Send** sends it (edit the text first
+  if you like: an edited message is sent as yours), **Take over** does not send it, stops the AI and puts the text into
+  your message field, **Discard** drops it. The scenario's phase has already moved on when the draft appears.
 - **Chat list** (left): each guest has an avatar with a small messenger badge (Telegram, WhatsApp, Avito, Booking.com...).
   The chips on top filter by messenger, by "Needs you" (chats where the AI asked for help) and by "Talking" (chats you took over).
 - **Take over** (top of a chat): the AI goes silent and you write to the guest. Writing a message in an AI chat also

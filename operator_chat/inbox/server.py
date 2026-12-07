@@ -12,6 +12,9 @@ POST /api/chats/<id>/send         {"text": "..."}               the manager writ
 POST /api/chats/<id>/resolve      clear "needs manager"
 POST /api/chats/<id>/restart      start the scenario again
 POST /api/chats/<id>/ai           "AI reply": the AI answers the guest messages it has not seen yet (manual trigger)
+POST /api/chats/<id>/draft       {"action": "send", "texts"?: [...]} | {"action": "discard"} | {"action": "takeover"}
+                                 what the bot wants to send (Settings "ai_send": approve): send it (edited), drop it,
+                                 or drop it and take the chat over (the answer's "texts" go into the operator's field)
 POST /api/chats/<id>/context      reload the listing and booking (Avito)
 GET  /api/chats/<id>/steps        the chat's phase and the staff/system/timer steps the operator can take now
 POST /api/chats/<id>/event        {"event": id}  take one of those steps (like the editor's Simulate buttons)
@@ -97,7 +100,7 @@ UI_FILES = {"index.html": "text/html; charset=utf-8", "app.js": "text/javascript
 UI_FILES["shell.js"] = "text/javascript; charset=utf-8"       # the left rail: Chats, Editor, Owner
 PAGE_RE = re.compile(r"^/(?:booking(?:/.*)?|str/order/seller/\d+/?)$")
 MAX_BODY = 15_000_000
-CHAT_RE = re.compile(r"^/api/chats/(\d+)/(messages|read|mode|send|resolve|restart|context|avito-raw|ai|debt|steps|event)$")
+CHAT_RE = re.compile(r"^/api/chats/(\d+)/(messages|read|mode|send|resolve|restart|context|avito-raw|ai|debt|steps|event|draft)$")
 MEDIA_RE = re.compile(r"^/media/([0-9a-f]{32}\.(?:jpg|png|webp|gif))$")
 BOOKING_RE = re.compile(r"^/(?:api/avito/booking|profile/messenger/channel)/(.+)$")
 CHANNEL_RE = re.compile(r"^/webhook/([a-z0-9_]{2,32})$")
@@ -719,6 +722,16 @@ def make_handler(engine, poller=None, avito_poller=None):
                     return self._send(409, {"error": str(exc)})
             if action == "restart":
                 return self._send(200, {"chat": engine.restart_scenario(chat_id)})
+            if action == "draft":
+                what = body.get("action")
+                try:
+                    if what == "send":
+                        return self._send(200, {"chat": engine.send_draft(chat_id, body.get("texts"))})
+                    if what in ("discard", "takeover"):
+                        return self._send(200, engine.discard_draft(chat_id, take_over=what == "takeover"))
+                except ValueError as exc:
+                    return self._send(409, {"error": str(exc)})
+                return self._send(400, {"error": "action must be send, discard or takeover"})
             if action == "event":
                 try:
                     return self._send(200, {"chat": engine.fire_event(chat_id, str(body.get("event") or ""))})

@@ -35,6 +35,10 @@ ROUTES = [
     ("post", "/api/chats/{id}/resolve", "Chats", "Clear 'needs manager'", "", {}, False, [ID]),
     ("post", "/api/chats/{id}/restart", "Chats", "Start the scenario again", "", {}, False, [ID]),
     ("post", "/api/chats/{id}/ai", "Chats", "AI reply now", "The AI answers the guest messages it has not seen yet.", {}, False, [ID]),
+    ("post", "/api/chats/{id}/draft", "Chats", "Send, discard or take over the bot's draft",
+     "Settings ai_send = approve: the bot's replies wait here. action send (texts = edited version, one per draft "
+     "message), discard, or takeover (discard + take the chat over; the answer's texts go into your field).",
+     {"action": "send", "texts": ["Здравствуйте!"]}, False, [ID]),
     ("post", "/api/chats/{id}/context", "Chats", "Reload the Avito listing and booking", "", {}, False, [ID]),
     ("get", "/api/chats/{id}/steps", "Chats", "The chat's phase and the steps the operator can take", "", None, False, [ID]),
     ("post", "/api/chats/{id}/event", "Chats", "Take one step of the scenario", "", {"event": "payment_confirmed"}, False, [ID]),

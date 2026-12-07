@@ -127,6 +127,7 @@
         h('div', { class: 'row2' }, [
           h('span', { class: 'preview' }, [preview]),
           c.needs_admin ? h('span', { class: 'flag', title: c.admin_reason }, ['Needs you']) : null,
+          c.draft && c.draft.length ? h('span', { class: 'flag wait', title: 'The bot wrote a reply: it waits for you to send it' }, ['Draft']) : null,
           !c.needs_admin && c.pending && aiTrigger === 'manual' ? h('span', { class: 'flag wait', title: 'New guest messages: press "AI reply" or answer yourself' }, ['Waiting']) : null,
           c.unread && c.id !== current ? h('span', { class: 'badge' + (c.mode === 'manager' ? ' live' : '') }, [String(c.unread)]) : null,
         ]),
@@ -285,9 +286,63 @@
         ? '<span>The AI answers only when you press "AI reply". Or write a message to talk yourself.</span>'
         : '<span>The AI assistant answers. Write a message or press "Take over" to talk yourself.</span>') }));
     $('input').placeholder = c.mode === 'manager' ? 'Message' : 'Message (sending takes the chat over)';
+    renderDraft(c);
     renderBooking(c);
     renderApartment(c);
     renderPayment(c);
+  }
+
+  // ---------- draft: what the bot wants to send (Settings "What the AI writes": show me first) ----------
+  let draftSig = '';
+  function renderDraft(c) {
+    const box = $('draftBox');
+    const items = (c && c.draft) || [];
+    const sig = c.id + ':' + JSON.stringify(items);
+    if (sig === draftSig) return;                 // keep the operator's edits while other things change
+    // the same draft with new bot messages added at the end: keep what the operator typed in the old ones
+    const old = draftSig.startsWith(c.id + ':') ? JSON.parse(draftSig.slice(String(c.id).length + 1)) : [];
+    const extends_ = old.length && old.length <= items.length && old.every((d, i) => d.text === items[i].text);
+    const typed = extends_ ? [...box.querySelectorAll('.draft-text')].map((t) => t.value) : [];
+    draftSig = sig;
+    box.hidden = !items.length;
+    if (!items.length) { box.replaceChildren(); return; }
+    const fields = items.map((d, i) => {
+      const t = h('textarea', { class: 'draft-text', rows: 2, 'aria-label': 'Draft message' });
+      t.value = i < typed.length ? typed[i] : d.text;   // a new bot message is added below the operator's edits
+      requestAnimationFrame(() => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 220) + 'px'; });
+      t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 220) + 'px'; });
+      return t;
+    });
+    const by = items.some((d) => d.by === 'ai') ? 'The AI' : 'The bot';
+    box.replaceChildren(
+      h('div', { class: 'draft-head' }, [h('b', {}, [by + ' wants to send']), h('span', {}, [' — not sent yet. Edit it if you like.'])]),
+      ...fields,
+      h('div', { class: 'draft-actions' }, [
+        h('button', { class: 'primary', onclick: () => draftAct('send', fields.map((f) => f.value)) }, ['Send']),
+        h('button', { class: 'ghost', title: 'Do not send; the AI goes silent and the text moves into your message field', onclick: () => draftAct('takeover') }, ['Take over']),
+        h('button', { class: 'text-btn', title: 'Do not send it', onclick: () => draftAct('discard') }, ['Discard']),
+      ]),
+    );
+  }
+  async function draftAct(action, texts) {
+    if (!current) return;
+    const id = current;
+    $('draftBox').querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    try {
+      const d = await api('/api/chats/' + id + '/draft', 'POST', texts ? { action, texts } : { action });
+      if (d.chat) chats.set(id, d.chat);
+      if (action === 'takeover' && current === id && d.texts && d.texts.length) {
+        const had = $('input').value.trim();
+        $('input').value = (had ? had + '\n\n' : '') + d.texts.join('\n\n'); autosize(); $('input').focus();
+      }
+      draftSig = '';
+      renderHead(); renderList(); renderNetworks();
+    } catch (err) {
+      toast({ kind: 'error', text: 'Draft: ' + err.message });
+      draftSig = '';
+      try { const r = await api('/api/chats/' + id + '/messages'); chats.set(id, r.chat); } catch (e) { /* offline */ }
+      if (current === id) renderHead();
+    }
   }
 
   // ---------- the chat's apartment (instructions from the Owner page) ----------
@@ -720,7 +775,7 @@
     try { notifications = (await api('/api/notifications')).notifications; } catch (e) { return; }
     renderBell();
   }
-  const KIND = { help: 'AI asks for help', error: 'Problem', client: 'New message', review: 'Waits for your review' };
+  const KIND = { help: 'AI asks for help', error: 'Problem', client: 'New message', review: 'Waits for your review', draft: 'Draft waits for you' };
   function renderBell() {
     const unread = notifications.filter((n) => !n.read).length;
     const count = $('bellCount');
@@ -1032,6 +1087,7 @@
       $('setScheme').value = s.scheme;
       $('setAiMode').value = s.ai_mode;
       $('setAiTrigger').value = s.ai_trigger || 'manual';
+      $('setAiSend').value = s.ai_send || 'direct';
       $('setTimersOn').checked = !!(s.timers && s.timers.enabled);
       $('setMyRules').value = (s.my_rules && s.my_rules.text) || '';
       $('setAdminPhone').value = s.admin_phone || '';
@@ -1238,6 +1294,7 @@
       });
       await saveSettings({
         scheme: $('setScheme').value, ai_mode: $('setAiMode').value, ai_trigger: $('setAiTrigger').value,
+        ai_send: $('setAiSend').value,
         reviews: { enabled: $('setRevOn').checked, passport_check: $('setRevCheck').checked,
           receipt_check: $('setRevReceipt').checked,
           auto_approve: $('setRevAuto').checked, phases: revPhases },

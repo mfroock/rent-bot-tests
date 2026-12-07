@@ -122,8 +122,11 @@ class StayMessages:
             store.set_meta(key, str(now))             # first: a failure below must never repeat the message
             if cfg["ai_trigger"] == "auto" and cfg["ai_mode"] != "off" and chat["mode"] == "ai":
                 fresh = store.chat(chat["id"])
-                eng.deliver(fresh, "bot", text)
-                eng._remember(chat["id"], "assistant", text)
+                if eng.approve():                     # "show me first": it waits as a draft
+                    eng.add_draft(fresh, "bot", [text])
+                else:
+                    eng.deliver(fresh, "bot", text)
+                    eng._remember(chat["id"], "assistant", text)
             else:
                 what = "the guest has probably left: ask them" if kind == "checkout" else "ask the guest for a review"
                 eng.notify(chat["id"], "help", f"{chat['title']}: check-out day, {what}: \"{text}\"")

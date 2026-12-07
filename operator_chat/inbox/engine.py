@@ -4,6 +4,8 @@ Each chat is in one of two modes:
   ai        the scheme's bot answers, with Qwen helping as in the editor's chat (settings: ai_mode).
             Settings "ai_trigger": manual (default) = it answers only when the operator presses "AI reply"
             (invoke_ai), taking every guest message it has not seen yet; auto = it answers each message by itself.
+            Settings "ai_send": direct (default) = the replies go to the guest at once; approve = every reply waits as a
+            draft in the chat ("The bot wants to send"): the operator sends it (edited or not), discards it, or takes over.
   manager   the AI is silent; the manager writes. "Return to AI" gives the chat back; the scenario continues
             from where it was, and the AI sees what the manager wrote.
 
@@ -93,6 +95,7 @@ class Engine:
         self.avito = avito                 # AvitoClient when .env has the Avito keys
         self._queues: dict[int, list] = {}
         self._qlock = threading.Lock()
+        self._dlock = threading.Lock()                 # drafts: a worker adds while the operator sends
         self.typing: set[int] = set()
         self.reviews = reviews_mod.OwnerReviews(self)     # passport / receipt photos the owner approves or declines
         self.photos = photos_mod.GuestPhotos(self)         # guest photos are deleted after a few days
@@ -381,6 +384,7 @@ class Engine:
             chat["apartment_manual"] = bool((chat["context"] or {}).get("apartment_id"))
             chat["payment_method"] = (chat["context"] or {}).get("payment_method") or ""
             chat["payment_default"] = ((self.config.get().get("payment") or {}).get("default_method")) or ""
+            chat["draft"] = self.draft(chat_id)
         return chat
 
     # ---------- guest messages the AI has not seen yet (manual trigger) ----------
@@ -399,6 +403,87 @@ class Engine:
         cfg = self.config.get().get("avito", {})
         return {"check_in_time": cfg.get("check_in_time", ""), "check_out_time": cfg.get("check_out_time", ""),
                 "cancellation": cfg.get("cancellation") or {}}
+
+    # ---------- drafts: what the bot wants to send, waiting for the operator (ai_send approve) ----------
+    def approve(self) -> bool:
+        return self.config.get().get("ai_send", "direct") == "approve"
+
+    def _draft_key(self, chat_id: int) -> str:
+        return f"draft:{chat_id}"
+
+    def draft(self, chat_id: int) -> list[dict]:
+        """[{"text", "by": "ai" | "bot"}, ...] the bot wants to send in this chat, oldest first."""
+        try:
+            items = json.loads(self.store.meta(self._draft_key(chat_id)) or "[]")
+        except ValueError:
+            return []
+        return [d for d in items if isinstance(d, dict) and str(d.get("text") or "").strip()]
+
+    def _take_draft(self, chat_id: int) -> list[dict]:
+        with self._dlock:
+            items = self.draft(chat_id)
+            self.store.set_meta(self._draft_key(chat_id), "[]")
+        return items
+
+    def add_draft(self, chat: dict, by: str, texts: list[str], event: bool = False) -> None:
+        """Keep the bot's messages for the operator instead of sending them. Not in the AI's history until sent.
+        The manager took over meanwhile (and this is not a step the operator took): only a note, nothing waits."""
+        texts = [t for t in texts if str(t or "").strip()]
+        if not texts:
+            return
+        with self._dlock:
+            if not event and (self.store.chat(chat["id"]) or {}).get("mode") == "manager":
+                self.note(chat["id"], "AI draft, not sent because the manager took over:\n" + "\n\n".join(texts))
+                return
+            items = self.draft(chat["id"]) + [{"text": t, "by": by} for t in texts]
+            self.store.set_meta(self._draft_key(chat["id"]), json.dumps(items, ensure_ascii=False))
+        self.notify(chat["id"], "draft", f"{chat['title']}: the bot wants to send: {texts[0][:120]}", mark_chat=False)
+
+    def send_draft(self, chat_id: int, texts: list[str] | None = None) -> dict:
+        """The operator pressed Send: the draft goes to the guest. texts = the operator's edited version (one per
+        draft message; an empty one is not sent); None = as the bot wrote it."""
+        chat = self.store.chat(chat_id)
+        if not chat:
+            raise KeyError(chat_id)
+        if texts is not None and (not isinstance(texts, list) or not all(isinstance(t, str) for t in texts)):
+            raise ValueError("texts must be a list of strings")
+        items = self._take_draft(chat_id)
+        if not items:
+            raise ValueError("there is no draft in this chat")
+        if texts is not None and len(texts) != len(items):
+            with self._dlock:                          # the bot added a message meanwhile: put everything back
+                rest = self.draft(chat_id)
+                self.store.set_meta(self._draft_key(chat_id), json.dumps(items + rest, ensure_ascii=False))
+            raise ValueError("the draft changed while you were editing it: check it and press Send again")
+        for i, item in enumerate(items):
+            text = (texts[i] if texts is not None else item["text"]).strip()
+            if not text:
+                continue
+            edited = text != item["text"].strip()
+            try:
+                self.deliver(chat, "manager" if edited else item["by"], text)
+            except Exception:                          # not a messenger error: keep what is not sent yet
+                with self._dlock:
+                    rest = self.draft(chat_id)
+                    self.store.set_meta(self._draft_key(chat_id), json.dumps(items[i:] + rest, ensure_ascii=False))
+                raise
+            self._remember(chat_id, "assistant", text, by="manager" if edited else item["by"])
+        view = self.chat_view(chat_id)
+        self.bus.publish("chat", {"chat": view})
+        return view
+
+    def discard_draft(self, chat_id: int, take_over: bool = False) -> dict:
+        """Discard: the guest gets nothing. take_over: also stop the AI; the texts come back for the operator's field."""
+        if not self.store.chat(chat_id):
+            raise KeyError(chat_id)
+        items = self._take_draft(chat_id)
+        if items and not take_over:
+            self.note(chat_id, "Draft discarded, not sent:\n" + "\n\n".join(d["text"] for d in items))
+        if take_over:
+            self.set_mode(chat_id, "manager")
+        view = self.chat_view(chat_id)
+        self.bus.publish("chat", {"chat": view})
+        return {"chat": view, "texts": [d["text"] for d in items]}
 
     def manual(self) -> bool:
         return self.config.get().get("ai_trigger", "manual") != "auto"
@@ -596,10 +681,21 @@ class Engine:
             if message or image:                               # the AI still learns what the guest wrote
                 self._remember(chat_id, "user", (message or "") + (" [photo attached]" if image else ""))
             return
+        drafting = bool(messages) and self.approve()
         if out.get("session"):
-            for h in out["session"].get("history", []):       # the guest never saw [ADMIN: ...]
+            history = out["session"].get("history", [])
+            for h in history:                                  # the guest never saw [ADMIN: ...]
                 if h.get("role") == "assistant":
                     h["content"] = split_admin(h.get("content", ""))[0]
+            if drafting:                                       # a draft is not said yet: in the history when sent
+                left = list(messages)
+                for i in range(len(history) - 1, -1, -1):
+                    if not left:
+                        break
+                    h = history[i]
+                    if h.get("role") == "assistant" and h.get("content") in left:
+                        left.remove(h["content"])
+                        del history[i]
         self.store.save_session(chat_id, out["session"])
         if out["session"] and out["session"].get("state") != before:       # timers count from here
             self.store.set_meta(f"state_since:{chat_id}", json.dumps([out["session"]["state"], time.time()]))
@@ -618,8 +714,11 @@ class Engine:
             # a passport/receipt photo: the checker answers in a few seconds, not "sorry, I did not understand"
             self.note(chat_id, "Photo sent to the automatic check (the bot's 'did not understand' reply was not sent)")
             messages, fallback = [], False
-        for m in messages:
-            self.deliver(chat, by, m)
+        if drafting:
+            self.add_draft(chat, by, messages, event=bool(event))
+        else:
+            for m in messages:
+                self.deliver(chat, by, m)
 
         if ai_down:
             reasons.append(ai_down)
@@ -631,7 +730,8 @@ class Engine:
         elif trace.get("silent") and not messages:
             reasons.append("the bot did not understand and the guest got no answer")
         elif fallback:
-            reasons.append("the bot did not understand the guest and sent its fallback message")
+            reasons.append("the bot did not understand the guest and " + ("wrote its fallback message as a draft"
+                           if drafting else "sent its fallback message"))
         if not ai and trace.get("rule_ambiguous") and not event:
             reasons.append("the message fits several steps: " + ", ".join(trace["rule_ambiguous"]))
         if reasons:
@@ -687,6 +787,9 @@ class Engine:
             fields = {"mode": mode}
             if mode == "manager":
                 fields.update(needs_admin=0, admin_reason="")
+                dropped = self._take_draft(chat_id)        # an old draft must not be sent later by mistake
+                if dropped:
+                    self.note(chat_id, "AI draft, not sent because you took over:\n" + "\n\n".join(d["text"] for d in dropped))
             self.store.update_chat(chat_id, **fields)
             self.store.mark_notifications_read(chat_id)
             if mode == "ai":                                   # timers count again from the hand-back
@@ -731,6 +834,7 @@ class Engine:
 
     def restart_scenario(self, chat_id: int) -> dict:
         self.store.save_session(chat_id, None)
+        self._take_draft(chat_id)
         self.note(chat_id, "The scenario starts again from the first step with the next guest message.")
         return self.chat_view(chat_id)
 

@@ -74,6 +74,7 @@
     <footer id="composer">
       <div id="phaseBar" hidden></div>
       <div id="modeStrip"></div>
+      <div id="draftBox" hidden></div>
       <div class="compose-row">
         <textarea id="input" rows="1" placeholder="Message"></textarea>
         <button id="btnSend" class="send-btn" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4l2.5 8zM5.5 12H12"/></svg></button>
@@ -144,6 +145,9 @@
     <label>When the AI answers<select id="setAiTrigger">
       <option value="manual">Only when I press "AI reply"</option>
       <option value="auto">Automatically, to every guest message</option></select></label>
+    <label>What the AI writes<select id="setAiSend">
+      <option value="direct">Goes to the guest at once</option>
+      <option value="approve">Shows it to me first: Send / Edit / Take over</option></select></label>
     <label>Qwen<select id="setAiMode">
       <option value="off">Off: only the scheme's bot answers</option>
       <option value="help">Helps when the bot is stuck</option>

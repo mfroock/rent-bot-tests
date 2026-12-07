@@ -17,6 +17,8 @@ DEFAULTS = {
     "ai_mode": "help",                                   # off | help | check (same as the editor's chat)
     "ai_trigger": "manual",                              # manual: the AI answers only when the operator presses
                                                          # "AI reply"; auto: it answers every guest message by itself
+    "ai_send": "direct",                                 # direct: the bot's replies go to the guest at once;
+                                                         # approve: they wait as a draft: Send / Edit / Take over
     "telegram": {"enabled": False, "token": ""},
     "whatsapp": {"enabled": False, "token": "", "phone_number_id": "", "verify_token": ""},
     "webhook": {"secret": "", "outbound_url": ""},      # other sites (Booking, Airbnb, ...) through your integration
@@ -199,6 +201,8 @@ class Config:
                 raise ValueError("ai_mode must be off, help or check")
             if new["ai_trigger"] not in ("manual", "auto"):
                 raise ValueError("ai_trigger must be manual or auto")
+            if new["ai_send"] not in ("direct", "approve"):
+                raise ValueError("ai_send must be direct or approve")
             c = new["avito"]["cancellation"]
             if c["penalty"] not in ("", "none", "first_night", "percent", "prepayment", "full"):
                 raise ValueError("cancellation penalty must be none, first_night, percent, prepayment or full")

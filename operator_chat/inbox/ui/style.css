@@ -654,3 +654,12 @@ body:has(.api-wrap) { background: var(--bg-app); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .icon-btn:active, .send-btn:active, .mode-btn:active, .debt-btn:active, .primary:active, .ghost:active, .danger:active, .step-chip:active { transform: none; }
 }
+
+/* draft: what the bot wants to send, waiting for the operator */
+#draftBox { margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--ai); border-radius: 12px; background: var(--side); display: flex; flex-direction: column; gap: 8px; }
+#draftBox[hidden] { display: none; }
+.draft-head { font-size: 13px; color: var(--muted); }
+.draft-head b { color: var(--ai); }
+.draft-text { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; color: var(--text); background: var(--hover); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.draft-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#draftBox .ghost { border: 1px solid var(--line); background: transparent; color: var(--text); }
