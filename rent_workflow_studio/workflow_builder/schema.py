@@ -22,6 +22,7 @@ Optional fields for the rule-based chat bot (chat.py):
                             "[no photo] ..." counts only without a photo
   transition["say"]         exact text the bot sends when this transition happens
   state["say"]              exact text the bot sends when it enters this state
+  state["stage"]            1..8: the guest's stage in this phase (stages.py), shown as a badge in the inbox chat list
   transition["auto"]        true = the bot takes this step by itself as soon as it is in the "from" state (guard permitting)
   transition["set_facts"]   {"guard_id": true}  facts (guard values) to set when this transition happens
   "initial_facts"           {"guard_id": true}  facts at the start of a conversation
@@ -41,6 +42,8 @@ import re
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from typing import Any
+
+from .stages import STAGES, is_valid_stage
 
 SCHEMA_VERSION = "1.0"
 ID_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
@@ -235,6 +238,12 @@ def _validate(scheme: Any) -> ValidationResult:
         for a in st.get("on_enter", []) or []:
             if a not in action_ids:
                 res.errors.append(f"state '{st.get('id')}': on_enter action '{a}' is not defined in 'actions'")
+        if "stage" in st and not is_valid_stage(st["stage"]):
+            res.errors.append(f"state '{st.get('id')}': 'stage' must be a whole number from 1 to {len(STAGES)}")
+    unstaged = [st.get("id") for st in states if "stage" not in st] if any("stage" in x for x in states) else []
+    if unstaged:          # only once the scheme uses stages: an old scheme without any stays quiet
+        res.warnings.append(f"{len(unstaged)} state(s) have no stage: while a guest is in one, the inbox badge keeps the guest's previous stage: "
+                            + ", ".join(map(str, unstaged[:10])) + (" ..." if len(unstaged) > 10 else ""))
     if state_ids and not terminal_ids:
         res.errors.append("at least one state must be terminal")
 
