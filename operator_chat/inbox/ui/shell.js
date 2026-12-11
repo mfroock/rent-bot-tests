@@ -15,8 +15,12 @@
     return 'chats';
   }
 
+  // engineer-only views (engineer.js): an everyday user who lands on one (old link, saved view) gets the chats
+  const ENGINEER_VIEWS = ['editor'];
+  const allowed = (view) => !ENGINEER_VIEWS.includes(view) || document.body.classList.contains('engineer');
+
   function show(view) {
-    if (!VIEWS.includes(view)) view = 'chats';
+    if (!VIEWS.includes(view) || !allowed(view)) view = 'chats';
     if (view === current) return;
     current = view;
     document.body.dataset.view = view;
@@ -33,7 +37,7 @@
 
   function open(view) {
     if (view === 'editor') frame($('viewEditor'), '/editor/', 'Blueprint editor');
-    if (view === 'api') frame($('viewApi'), '/api-docs', 'API');
+    if (view === 'api') frame($('viewApi'), '/api-docs', 'API keys');
     if (view === 'receipts') frame($('viewReceipts'), '/receipts/', 'Receipt checker');
     if (view === 'passports') frame($('viewPassports'), '/passports/', 'Passport checker');
     if (view === 'owner') {
@@ -64,5 +68,9 @@
 
   document.querySelectorAll('#rail .rail-btn[data-view]').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
   window.addEventListener('hashchange', () => show((location.hash || '').slice(1)));
+  window.addEventListener('engineer-change', () => {           // locked again: leave the editor, drop its frame
+    if (!allowed(current)) show('chats');
+    ENGINEER_VIEWS.forEach((v) => { if (!allowed(v) && loaded[v]) { loaded[v] = false; document.querySelector('.view[data-view="' + v + '"]').replaceChildren(); } });
+  });
   show(remembered());
 })();

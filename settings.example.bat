@@ -26,3 +26,8 @@ rem set PASSPORT_TARGET=90
 
 rem ---- Opening the app from another device or a tunnel (comma separated host names) ----
 rem set INBOX_ALLOWED_HOSTS=my-tunnel.example.com
+
+rem ---- Engineer mode: the editor, the scheme choice and test chats ----
+rem Everyday users do not see them. Ctrl+Shift+E in the app shows them; with this password set it asks for it
+rem and the app refuses those tools without it. Leave it off on a computer only engineers use.
+rem set INBOX_ENGINEER_PASSWORD=choose-a-long-password

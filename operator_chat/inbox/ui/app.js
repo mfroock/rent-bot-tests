@@ -88,16 +88,19 @@
   const WHO = { ai: 'AI assistant', bot: 'Bot', manager: 'You' };
 
   // ---------- chat list ----------
+  // test chats (made with "Test message") belong to engineer mode (engineer.js): hidden from everyday users
+  const isEngineer = () => document.body.classList.contains('engineer');
+  const shown = (c) => isEngineer() || !String(c.external_id || '').startsWith('test:');
   function visibleChats() {
     const q = query.toLowerCase();
-    return Array.from(chats.values())
+    return Array.from(chats.values()).filter(shown)
       .filter((c) => filter === 'all' || (filter === 'help' ? c.needs_admin : filter === 'manager' ? c.mode === 'manager' : c.channel === filter))
       .filter((c) => !q || (c.title + ' ' + c.username + ' ' + c.last_text).toLowerCase().includes(q))
       .sort((a, b) => b.last_at - a.last_at || b.id - a.id);
   }
 
   function renderNetworks() {
-    const all = Array.from(chats.values());
+    const all = Array.from(chats.values()).filter(shown);
     const box = $('networks');
     box.replaceChildren();
     const chip = (id, label, n, dot) => h('button', { class: 'net' + (dot ? '' : ' plain') + (filter === id ? ' on' : ''),
@@ -866,6 +869,7 @@
     renderNetworks(); renderList(); loadNotifications(); loadStatus();
     if (current && chats.has(current)) openChat(current);
   }
+  window.addEventListener('engineer-change', () => { loadAll(); });   // unlock / lock: test chats come and go
 
   // ---------- menus and dialogs ----------
   function closePopups() { document.querySelectorAll('.popup').forEach((p) => { p.hidden = true; }); }
@@ -883,7 +887,7 @@
   $('menu').addEventListener('click', (ev) => {
     const act = ev.target.closest('button') && ev.target.closest('button').dataset.act;
     closePopups();
-    if (act === 'test') openTest();
+    if (act === 'test' && isEngineer()) openTest();
     if (act === 'settings') openSettings();
   });
   $('chatMenu').addEventListener('click', async (ev) => {
@@ -1025,10 +1029,12 @@
   async function openSettings() {
     $('setError').textContent = '';
     try {
-      const [st, sc] = await Promise.all([api('/api/settings'), api('/api/schemes')]);
+      // the scheme list is engineer only: locked, the select keeps the current scheme (hidden, sent back unchanged)
+      const [st, sc] = await Promise.all([api('/api/settings'), api('/api/schemes').catch(() => ({ schemes: null }))]);
       const s = st.settings;
-      $('setScheme').replaceChildren(...sc.schemes.map((n) => h('option', { value: n }, [n])));
-      if (!sc.schemes.includes(s.scheme)) $('setScheme').prepend(h('option', { value: s.scheme }, [s.scheme + ' (missing)']));
+      const names = sc.schemes || [s.scheme];
+      $('setScheme').replaceChildren(...names.map((n) => h('option', { value: n }, [n])));
+      if (!names.includes(s.scheme)) $('setScheme').prepend(h('option', { value: s.scheme }, [s.scheme + ' (missing)']));
       $('setScheme').value = s.scheme;
       $('setAiMode').value = s.ai_mode;
       $('setAiTrigger').value = s.ai_trigger || 'manual';
@@ -1079,8 +1085,6 @@
       loadStatus();
       $('dlgSettings').showModal();
       checkAvito();
-      $('avitoKeysMsg').textContent = $('rcKeysMsg').textContent = '';
-      loadKeys();
       try { if (!$('avitoChatId').value) $('avitoChatId').value = localStorage.getItem('inbox_lookup') || ''; } catch (e) { /* storage off */ }
     } catch (err) { toast({ kind: 'error', text: 'Settings: ' + err.message }); }
   }
@@ -1135,80 +1139,8 @@
       return api(path, method, body);
     }
   }
-  const KEY_FIELDS = {
-    avito: [['AVITO_CLIENT_ID', 'keyAvitoId'], ['AVITO_CLIENT_SECRET', 'keyAvitoSecret'], ['AVITO_USER_ID', 'keyAvitoUser'],
-      ['AVITO_POLL_SECONDS', 'keyAvitoPoll']],
-    realty: [['RC_LOGIN', 'keyRcLogin'], ['RC_PASSWORD', 'keyRcPassword'], ['RC_API_TOKEN', 'keyRcToken']],
-  };
-  const KEY_UI = { avito: ['avitoKeysState', 'avitoKeysFile', 'avitoKeysMsg'], realty: ['rcKeysState', 'rcKeysFile', 'rcKeysMsg'] };
-  function showKeys(d) {
-    for (const group of ['avito', 'realty']) {
-      const g = d[group] || {}, saved = g.keys || {};
-      const [state, file] = KEY_UI[group];
-      for (const [key, id] of KEY_FIELDS[group]) {
-        const k = saved[key] || {};
-        $(id).value = '';
-        $(id).placeholder = k.set ? 'saved: ' + k.hint : 'not set';
-      }
-      $(file).textContent = g.file || '';
-      const need = KEY_FIELDS[group].slice(0, 2).every(([key]) => (saved[key] || {}).set);
-      $(state).textContent = group === 'avito' ? (need ? '✓ keys saved · ' : '✗ keys missing · ') + (g.status || '')
-        : (need ? '✓ login saved' : '✗ login missing') + (g.can_restart ? '' : ' · Reload needs start.bat');
-    }
-  }
-  async function loadKeys() {
-    try { showKeys(await api('/api/keys')); } catch (err) {
-      $('avitoKeysMsg').textContent = $('rcKeysMsg').textContent = 'Keys: ' + err.message;
-    }
-  }
-  async function saveKeys(group) {
-    const msg = $(KEY_UI[group][2]);
-    const body = {};
-    for (const [key, id] of KEY_FIELDS[group]) if ($(id).value.trim()) body[key] = $(id).value.trim();
-    if (!Object.keys(body).length) { msg.textContent = 'Type a new value first (empty fields keep the saved ones).'; return false; }
-    msg.textContent = 'Saving...';
-    try {
-      const d = await ownerApi('/api/keys', 'PUT', { [group]: body });
-      showKeys(d);
-      const changed = (d.changed || {})[group] || [];
-      msg.textContent = changed.length ? 'Saved: ' + changed.join(', ') + '. Press Reload to use them now.' : 'Nothing changed.';
-      return true;
-    } catch (err) { msg.textContent = 'Not saved: ' + err.message; return false; }
-  }
-  async function reloadKeys(group, btn) {
-    const msg = $(KEY_UI[group][2]);
-    const typed = KEY_FIELDS[group].some(([, id]) => $(id).value.trim());
-    if (typed && !(await saveKeys(group))) return;
-    btn.disabled = true;
-    msg.textContent = group === 'avito' ? 'Reloading Avito...' : 'Restarting the RealtyCalendar service...';
-    try {
-      const d = await ownerApi('/api/keys/reload', 'POST', { what: group });
-      msg.textContent = (d.ok ? '✓ ' : '✗ ') + d.status;
-    } catch (err) { msg.textContent = '✗ ' + err.message; }
-    btn.disabled = false;
-    loadKeys();
-    loadStatus();
-    if (group === 'avito') checkAvito(); else setTimeout(loadRealtyStatus, 2500);
-  }
-  for (const [group, list] of Object.entries(KEY_FIELDS)) {   // Enter in a key field saves the key, not the whole window
-    list.forEach(([, id]) => $(id).addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') { ev.preventDefault(); saveKeys(group); }
-    }));
-  }
-  $('btnAvitoKeysSave').addEventListener('click', () => saveKeys('avito'));
-  $('btnRcKeysSave').addEventListener('click', () => saveKeys('realty'));
-  $('btnAvitoReload').addEventListener('click', (ev) => reloadKeys('avito', ev.currentTarget));
-  $('btnRcReload').addEventListener('click', (ev) => reloadKeys('realty', ev.currentTarget));
-  $('btnRcTest').addEventListener('click', async (ev) => {     // log in to realtycalendar.ru now with the saved login
-    const btn = ev.currentTarget, msg = $('rcKeysMsg');
-    btn.disabled = true;
-    msg.textContent = 'Logging in to RealtyCalendar (up to 2 minutes)...';
-    try {
-      const d = await ownerApi('/api/keys/test', 'POST', { what: 'realty' });
-      msg.textContent = (d.ok ? '✓ ' : '✗ ') + d.message;
-    } catch (err) { msg.textContent = '✗ ' + err.message; }
-    btn.disabled = false;
-  });
+  // the Avito keys and the RealtyCalendar login live in the API keys tab (api.html / api.js)
+  document.querySelectorAll('[data-goto-api]').forEach((a) => a.addEventListener('click', () => $('dlgSettings').close()));
   $('setPenalty').addEventListener('change', () => { $('setPercentWrap').hidden = $('setPenalty').value !== 'percent'; });
 
   $('formSettings').addEventListener('submit', async (ev) => {

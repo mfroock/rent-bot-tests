@@ -1,0 +1,43 @@
+[
+  {
+    "id": "D-001",
+    "kind": "decision",
+    "axis": "controlHeights",
+    "values": [
+      20,
+      24,
+      28,
+      32,
+      36,
+      44
+    ],
+    "statement": "Default controls are 32px tall; at that default the shipped components of this StyleSeed version draw 20, 24, 28, 32, 36, 44px. Basis: buttons about 32px on 6 of 7 screens of Ant Design Pro (run 2026-11-16; heights rounded to the nearest 4px).",
+    "approvedBy": "Project owner",
+    "date": "2026-12-08",
+    "source": "default-height:32; system:antpro@2026-11-16#button.height"
+  },
+  {
+    "id": "D-002",
+    "kind": "decision",
+    "axis": "controlRadius",
+    "values": [
+      6
+    ],
+    "statement": "Buttons and the other controls that share their corner use a 6px corner. Basis: 6px corners on 6 of 7 screens of Ant Design Pro (run 2026-11-16).",
+    "approvedBy": "Project owner",
+    "date": "2026-12-08",
+    "source": "system:antpro@2026-11-16#button.radius"
+  },
+  {
+    "id": "D-003",
+    "kind": "decision",
+    "axis": "fieldRadius",
+    "values": [
+      6
+    ],
+    "statement": "Inputs, selects, and textareas use a 6px corner. Basis: 6px corners on 5 of 6 screens of Ant Design Pro (run 2026-11-16).",
+    "approvedBy": "Project owner",
+    "date": "2026-12-08",
+    "source": "system:antpro@2026-11-16#field.radius"
+  }
+]

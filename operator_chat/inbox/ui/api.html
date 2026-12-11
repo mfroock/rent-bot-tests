@@ -3,50 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>API · Swagger</title>
+<title>API keys</title>
 <link rel="stylesheet" href="/ui/style.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css">
 <style>
   html, body { height: 100%; }
-  body { overflow-y: auto; background: var(--side); }
-  .api-wrap { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
-  .api-ask { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--popup); display: flex; flex-direction: column; gap: 8px; }
-  .api-ask h2 { margin: 0; font-size: 16px; }
-  .api-ask .row { display: flex; gap: 8px; }
-  .api-ask textarea { flex: 1; min-height: 44px; resize: vertical; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--input); color: var(--text); font: inherit; font-size: 15px; outline: 0; }
-  .api-ask textarea:focus { border-color: var(--accent); }
-  .api-hints { display: flex; flex-wrap: wrap; gap: 6px; }
-  .api-hints button { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: transparent; color: var(--text); font-size: 12.5px; }
-  .api-hints button:hover { background: var(--hover); }
-  #apiAnswer { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
-  #apiAnswer:empty { display: none; }
-  #apiAnswer pre { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background: var(--hover); overflow-x: auto; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre; }
-  .api-docs { border-radius: 14px; background: #fff; color: #3b4151; padding: 4px 0; overflow: hidden; }
-  .api-docs .swagger-ui .info { margin: 18px 0; }
-  .api-docs .swagger-ui .scheme-container { box-shadow: none; padding: 8px 0; }
-  .api-fallback { padding: 14px 18px; }
-  .api-fallback h3 { margin: 14px 0 6px; }
-  .api-fallback code { font: 13px ui-monospace, Menlo, Consolas, monospace; }
-  .api-fallback .m { display: inline-block; min-width: 58px; font-weight: 700; }
-  .muted { color: var(--muted); font-size: 13px; }
-  @media (max-width: 600px) { .api-wrap { padding: 10px 16px 40px; } .api-ask .row { flex-direction: column; } }
+  body { overflow-y: auto; background: var(--bg-app); }
+  .api-wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+  .api-wrap h1 { margin: 0; font-size: 20px; }
+  .lead { margin: 4px 0 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
+  .keys-card { padding: 16px 18px; }
 </style>
 </head>
 <body>
-<div class="api-wrap">
-  <section class="api-ask" aria-labelledby="askTitle">
-    <h2 id="askTitle">Ask Qwen about my app</h2>
-    <div class="muted">For example "is there a method to send a message to a guest?". Qwen reads the list below and answers with the method and an example.</div>
-    <div class="row">
-      <textarea id="apiQ" placeholder="Есть ли метод, чтобы изменить квартиру? Покажи пример" maxlength="4000"></textarea>
-      <button id="apiAsk" class="primary">Ask</button>
+<main class="api-wrap">
+  <header>
+    <h1>API keys</h1>
+    <p class="lead">The keys that connect this app to Avito and RealtyCalendar. Paste them here once; they are kept on this computer and never shown again in full.</p>
+  </header>
+    <div class="keys-card" id="avitoKeys">
+      <div class="keys-head"><b>Avito keys</b><span id="avitoKeysState" class="key-state"></span></div>
+      <ol class="keys-steps">
+        <li>On Avito open <b>Profile → Integrations → API access</b> (for business accounts).</li>
+        <li>Copy <b>Client ID</b> and <b>Client secret</b> and paste them below — one by one, or both at once into the box.</li>
+        <li>Press <b>Save and connect</b>.</li>
+      </ol>
+      <details class="paste-all" data-group="avito"><summary>Paste everything at once</summary>
+        <textarea rows="3" spellcheck="false" placeholder="Client ID: abc123&#10;Client secret: xyz789"></textarea>
+        <p class="hint">Paste the lines as Avito shows them, or lines of a .env file. The fields below fill themselves.</p></details>
+      <div class="key-grid">
+        <label class="key-field"><span class="key-label">Client ID<span class="key-saved" data-for="keyAvitoId"></span></span>
+          <input id="keyAvitoId" type="text" autocomplete="off" spellcheck="false" data-key></label>
+        <label class="key-field"><span class="key-label">Client secret<span class="key-saved" data-for="keyAvitoSecret"></span></span>
+          <input id="keyAvitoSecret" type="password" autocomplete="new-password" spellcheck="false" data-key data-secret></label>
+        <label class="key-field"><span class="key-label">User ID <i>optional</i><span class="key-saved" data-for="keyAvitoUser"></span></span>
+          <input id="keyAvitoUser" type="text" autocomplete="off" spellcheck="false" data-key></label>
+        <label class="key-field"><span class="key-label">Read chats every, seconds<span class="key-saved" data-for="keyAvitoPoll"></span></span>
+          <input id="keyAvitoPoll" type="number" min="3" max="600" step="1" placeholder="10"></label>
+      </div>
+      <div class="keys-btns"><button type="button" id="btnAvitoReload" class="primary">Save and connect</button>
+        <button type="button" id="btnAvitoKeysSave" class="text-btn">Save only</button></div>
+      <p class="key-msg" id="avitoKeysMsg" role="status"></p>
+      <p class="hint">Empty field = the saved value stays. Saved to <code id="avitoKeysFile">operator_chat\.env</code>.</p>
     </div>
-    <div class="api-hints" id="apiHints"></div>
-    <div id="apiAnswer" aria-live="polite"></div>
-  </section>
-  <section class="api-docs"><div id="swagger"></div></section>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+  <div class="keys-card" id="rcKeys">
+      <div class="keys-head"><b>RealtyCalendar login</b><span id="rcKeysState" class="key-state"></span></div>
+      <ol class="keys-steps">
+        <li>Type or paste the login and password you use on <b>realtycalendar.ru</b>.</li>
+        <li>Press <b>Save and connect</b>, then <b>Test login</b> to make sure it works (up to 2 minutes).</li>
+      </ol>
+      <details class="paste-all" data-group="realty"><summary>Paste everything at once</summary>
+        <textarea rows="3" spellcheck="false" placeholder="Login: me@mail.ru&#10;Password: ..."></textarea>
+        <p class="hint">Lines like "Login: …" and "Password: …", or lines of a .env file. The fields below fill themselves.</p></details>
+      <div class="key-grid">
+        <label class="key-field"><span class="key-label">Login (email or phone)<span class="key-saved" data-for="keyRcLogin"></span></span>
+          <input id="keyRcLogin" type="text" autocomplete="off" spellcheck="false" data-key></label>
+        <label class="key-field"><span class="key-label">Password<span class="key-saved" data-for="keyRcPassword"></span></span>
+          <input id="keyRcPassword" type="password" autocomplete="new-password" spellcheck="false" data-key data-secret data-keep-spaces></label>
+        <label class="key-field"><span class="key-label">Service token <i>optional</i><span class="key-saved" data-for="keyRcToken"></span></span>
+          <input id="keyRcToken" type="password" autocomplete="new-password" spellcheck="false" data-key data-secret></label>
+      </div>
+      <div class="keys-btns"><button type="button" id="btnRcReload" class="primary">Save and connect</button>
+        <button type="button" id="btnRcTest" class="ghost" title="Logs in to realtycalendar.ru now with the saved login (up to 2 minutes)">Test login</button>
+        <button type="button" id="btnRcKeysSave" class="text-btn">Save only</button></div>
+      <p class="key-msg" id="rcKeysMsg" role="status"></p>
+      <p class="hint">Empty field = the saved value stays. Saved to <code id="rcKeysFile">rc-bot\.env</code>.</p>
+    </div>
+</main>
 <script src="/ui/api.js"></script>
 </body>
 </html>

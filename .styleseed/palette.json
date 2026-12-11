@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "name": "StyleSeed Palette Engine",
+    "version": "1.0.0",
+    "colorSpace": "OKLCH",
+    "targetGamut": "sRGB"
+  },
+  "input": {
+    "keyColor": "#A64005",
+    "mode": "light",
+    "character": "calm",
+    "harmony": "auto",
+    "temperature": "warm"
+  },
+  "normalizedKey": {
+    "hex": "#A64005",
+    "oklch": {
+      "l": 0.5053,
+      "c": 0.1471,
+      "h": 42.99
+    }
+  },
+  "decisions": {
+    "character": "Calm character controls lightness/chroma before hue harmony.",
+    "accent": {
+      "hue": 334.99,
+      "offset": -68,
+      "method": "auto",
+      "avoidsStatusCollisionBy": 52.01
+    },
+    "primaryAdjustedForContrast": false,
+    "accentAdjustedForContrast": false,
+    "allocation": {
+      "dominant": "canvas and surfaces",
+      "secondary": "chrome, type, and supporting structure",
+      "accent": "task-appropriate primary/accent emphasis; no universal percentage"
+    }
+  },
+  "ramps": {
+    "primary": {
+      "50": "#FFF6F3",
+      "100": "#FFE5DB",
+      "200": "#FFCAB5",
+      "300": "#EEAC91",
+      "400": "#D08B6E",
+      "500": "#B66E50",
+      "600": "#9D5638",
+      "700": "#814125",
+      "800": "#632A10",
+      "900": "#451500",
+      "950": "#240700"
+    },
+    "accent": {
+      "50": "#FFF5FC",
+      "100": "#FFE1F7",
+      "200": "#F3C8E9",
+      "300": "#DBADD0",
+      "400": "#BD8DB1",
+      "500": "#A27097",
+      "600": "#8A597F",
+      "700": "#704466",
+      "800": "#542E4C",
+      "900": "#391833",
+      "950": "#21051C"
+    }
+  },
+  "roles": {
+    "background": "#F8F2ED",
+    "surface": "#FFFCF9",
+    "chrome": "#E7E0D9",
+    "foreground": "#0D0B09",
+    "mutedForeground": "#534F4C",
+    "chromeForeground": "#0D0B09",
+    "border": "#C1B9B1",
+    "primary": "#8E4728",
+    "primaryForeground": "#FEFBF9",
+    "accent": "#7B4A71",
+    "accentForeground": "#FEFBF9",
+    "focus": "#7B4A71",
+    "success": "#006425",
+    "successForeground": "#FEFBF9",
+    "warning": "#6E4B00",
+    "warningForeground": "#FEFBF9",
+    "danger": "#902824",
+    "dangerForeground": "#FEFBF9"
+  },
+  "contrast": [
+    {
+      "foreground": "foreground",
+      "background": "background",
+      "ratio": 17.7,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "foreground": "mutedForeground",
+      "background": "background",
+      "ratio": 7.3,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "foreground": "foreground",
+      "background": "surface",
+      "ratio": 19.22,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "foreground": "chromeForeground",
+      "background": "chrome",
+      "ratio": 15.03,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "foreground": "primaryForeground",
+      "background": "primary",
+      "ratio": 6.61,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "foreground": "accentForeground",
+      "background": "accent",
+      "ratio": 6.66,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "foreground": "successForeground",
+      "background": "success",
+      "ratio": 7.15,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "foreground": "warningForeground",
+      "background": "warning",
+      "ratio": 7.63,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "foreground": "dangerForeground",
+      "background": "danger",
+      "ratio": 8.1,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "foreground": "focus",
+      "background": "background",
+      "ratio": 6.18,
+      "minimum": 3,
+      "pass": true
+    },
+    {
+      "foreground": "focus",
+      "background": "surface",
+      "ratio": 6.71,
+      "minimum": 3,
+      "pass": true
+    }
+  ],
+  "valid": true,
+  "assetBrief": {
+    "anchors": [
+      "#F8F2ED",
+      "#8E4728",
+      "#7B4A71"
+    ],
+    "hierarchy": "Assign background, primary, and accent emphasis to the approved image role and content; preserve readable relationships without a fixed area ratio",
+    "avoid": [
+      "color roles that conflict with the approved task or brand",
+      "decorative color that obscures content or state meaning",
+      "essential text baked into generated imagery"
+    ]
+  },
+  "reasoning": [
+    "Character is chosen before harmony: lightness and chroma drive perceived calm or intensity more reliably than hue geometry alone.",
+    "The key hue is preserved while chroma is reduced to the sRGB gamut boundary instead of clipping RGB channels.",
+    "The auto accent candidate is scored for separation from the key and reserved success, warning, and danger hues.",
+    "Reference colors are mapped through semantic roles; components should never consume raw ramp values directly.",
+    "Every text, action, status, and focus pair is checked after generation; failing fills are moved in lightness while preserving hue identity."
+  ],
+  "css": ":root {\n  --ss-background: #F8F2ED;\n  --ss-surface: #FFFCF9;\n  --ss-chrome: #E7E0D9;\n  --ss-foreground: #0D0B09;\n  --ss-muted-foreground: #534F4C;\n  --ss-chrome-foreground: #0D0B09;\n  --ss-border: #C1B9B1;\n  --ss-primary: #8E4728;\n  --ss-primary-foreground: #FEFBF9;\n  --ss-accent: #7B4A71;\n  --ss-accent-foreground: #FEFBF9;\n  --ss-focus: #7B4A71;\n  --ss-success: #006425;\n  --ss-success-foreground: #FEFBF9;\n  --ss-warning: #6E4B00;\n  --ss-warning-foreground: #FEFBF9;\n  --ss-danger: #902824;\n  --ss-danger-foreground: #FEFBF9;\n  --ss-primary-50: #FFF6F3;\n  --ss-primary-100: #FFE5DB;\n  --ss-primary-200: #FFCAB5;\n  --ss-primary-300: #EEAC91;\n  --ss-primary-400: #D08B6E;\n  --ss-primary-500: #B66E50;\n  --ss-primary-600: #9D5638;\n  --ss-primary-700: #814125;\n  --ss-primary-800: #632A10;\n  --ss-primary-900: #451500;\n  --ss-primary-950: #240700;\n  --ss-accent-50: #FFF5FC;\n  --ss-accent-100: #FFE1F7;\n  --ss-accent-200: #F3C8E9;\n  --ss-accent-300: #DBADD0;\n  --ss-accent-400: #BD8DB1;\n  --ss-accent-500: #A27097;\n  --ss-accent-600: #8A597F;\n  --ss-accent-700: #704466;\n  --ss-accent-800: #542E4C;\n  --ss-accent-900: #391833;\n  --ss-accent-950: #21051C;\n}"
+}

@@ -50,6 +50,11 @@ ROUTES = [
     ("post", "/api/test-message", "Testing", "Send a fake guest message", "Test chats never send anything out.",
      {"channel": "avito", "name": "Тест", "text": "Здравствуйте, я на месте", "restart": False}, False, []),
     ("get", "/api/test-options", "Testing", "What the Test message window can set", "", None, False, []),
+    ("get", "/api/engineer", "Engineer", "Is engineer mode set up and unlocked", "Engineer mode hides the editor, "
+     "the scheme choice and test chats from everyday users. Engineer-only calls answer 403 while it is locked.", None, False, []),
+    ("post", "/api/engineer/unlock", "Engineer", "Unlock engineer mode in this browser", "Sets an HttpOnly cookie for 12 h. "
+     "Scripts can send the header X-Engineer-Password instead.", {"password": "..."}, False, []),
+    ("post", "/api/engineer/lock", "Engineer", "Lock engineer mode again", "", {}, False, []),
 
     ("get", "/api/avito/whoami", "Avito", "Check the Avito connection", "", None, False, []),
     ("get", "/api/avito/booking", "Avito", "Raw booking of an Avito chat (?chat=id or link)", "", None, False, []),

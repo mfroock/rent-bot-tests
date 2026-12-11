@@ -40,6 +40,9 @@ DEFAULTS = {
                 "passport_check": True, "receipt_check": True, "auto_approve": True},
     # Owner page (apartments and instructions): with a password, it and its API need the header X-Owner-Password
     "owner": {"password": ""},
+    # Engineer mode (inbox/engineer.py): the editor, the scheme choice and test chats. The password is set here or in
+    # INBOX_ENGINEER_PASSWORD (settings.bat), never through the page.
+    "engineer": {"password": ""},
     # The owner's own rules for ALL apartments (deposit, early check-in, pets, ...): told to the AI with every answer
     "my_rules": {"text": ""},
     # Owner's facts told to the AI (they fill {admin_phone} {payment_method} {deposit} {work_hours} in the scheme's
@@ -61,7 +64,7 @@ DEFAULTS = {
     "backup": {"enabled": True, "folder": "backup", "keep": 14},
 }
 SECRET_KEYS = {("telegram", "token"), ("whatsapp", "token"), ("webhook", "secret"), ("realty", "token"),
-               ("owner", "password")}
+               ("owner", "password"), ("engineer", "password")}
 MASK = "********"
 
 
@@ -223,6 +226,8 @@ class Config:
                 raise ValueError("RealtyCalendar: minutes between checks must be from 0 to 1440")
             if not isinstance(new["owner"]["password"], str) or len(new["owner"]["password"]) > 200:
                 raise ValueError("the owner password must be text of at most 200 characters")
+            if not isinstance(new["engineer"]["password"], str) or len(new["engineer"]["password"]) > 200:
+                raise ValueError("the engineer password must be text of at most 200 characters")
             _check_reviews(new["reviews"])
             _check_owner_facts(new)
             if not isinstance(new["my_rules"]["text"], str) or len(new["my_rules"]["text"]) > 10000:

@@ -51,7 +51,7 @@ GET  /api/apartments/<id>/preview the exact texts the AI gets for that apartment
 GET  /api/apartments/names        [{"id", "name", "active"}]  for the chat's apartment picker (open to operators)
 POST /api/chats/<id>/apartment    {"apartment_id": id | null}  the chat's apartment; null = found by the listing
 POST /api/chats/<id>/payment      {"payment_method": text | ""}  this chat's payment method; "" = the default of Settings
-GET  /api-docs                     the API tab: Swagger UI of every method, and "Ask Qwen about my app"
+GET  /api-docs                     the API keys tab: Avito keys and the RealtyCalendar login (api.html, api.js)
 GET  /api/openapi.json             the OpenAPI description (openapi.py)
 POST /api/assistant/apartments     {"prompt"}  Qwen changes the apartments (all or nothing, rollback copy kept);
                                    deletes are NOT done: they come back in "pending" for the owner to confirm
@@ -68,6 +68,12 @@ GET  /api/backups                 the daily backups;  POST /api/backups  make on
 GET  /api/reviews                 open owner reviews: passport / receipt photos (X-Owner-Password if set)
 POST /api/reviews/<id>            {"approve": true|false, "note"?}  takes the phase's pass or fail step
 POST /api/reviews/<id>/check      read the passport / receipt photo again with its checker (result comes live)
+GET  /api/engineer               {"configured", "unlocked"}  engineer mode (inbox/engineer.py)
+POST /api/engineer/unlock        {"password"}  unlock the engineer tools in this browser (HttpOnly cookie, 12 h)
+POST /api/engineer/lock          lock them again
+     Engineer only (403 while locked, when an engineer password is set; scripts send X-Engineer-Password):
+     /editor/..., /api/test-message, /api/test-options, /api/schemes, changing "scheme" or "scheme_dir" in
+     PUT /api/settings; test chats are left out of GET /api/chats while locked.
 POST /webhook/<channel>           any other site: {"chat_id", "name", "text", "image"?}; header X-Inbox-Secret if set
 
 No login: keep it on 127.0.0.1, or put it behind a password if you open it to the internet for webhooks.
@@ -88,13 +94,15 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from . import connectors, keys
 from .config import MASK
+from .engineer import EngineerGate
 from .connectors import CHANNELS
 
 UI_DIR = Path(__file__).parent / "ui"
 UI_FILES = {"index.html": "text/html; charset=utf-8", "app.js": "text/javascript; charset=utf-8",
             "style.css": "text/css; charset=utf-8", "booking.html": "text/html; charset=utf-8",
             "booking.js": "text/javascript; charset=utf-8"}
-UI_FILES["shell.js"] = "text/javascript; charset=utf-8"       # the left rail: Chats, Editor, Owner
+UI_FILES["shell.js"] = "text/javascript; charset=utf-8"
+UI_FILES["engineer.js"] = "text/javascript; charset=utf-8"    # engineer mode: Ctrl+Shift+E       # the left rail: Chats, Editor, Owner
 PAGE_RE = re.compile(r"^/(?:booking(?:/.*)?|str/order/seller/\d+/?)$")
 MAX_BODY = 15_000_000
 CHAT_RE = re.compile(r"^/api/chats/(\d+)/(messages|read|mode|send|resolve|restart|context|avito-raw|ai|debt|steps|event)$")
@@ -291,6 +299,7 @@ def make_handler(engine, poller=None, avito_poller=None):
     api_spec = openapi.spec()
     import threading
     owner_guard = {"lock": threading.Lock(), "fails": 0, "until": 0.0}     # wrong owner passwords (in memory)
+    gate = EngineerGate(config)                                            # engineer mode: editor, scheme, test chats
     reload_lock = threading.Lock()
 
     def reload_avito() -> tuple:
@@ -373,7 +382,7 @@ def make_handler(engine, poller=None, avito_poller=None):
             if foreign_host(self.headers, self.server.server_address[0]) and not self.path.startswith("/webhook/"):
                 return self._send(421, {"error": "unknown host name; open this app at 127.0.0.1 or localhost"})
             if EDITOR_RE.match(self.path):
-                return proxy_editor(self, "GET")
+                return self._editor("GET")
             if RECEIPTS_RE.match(self.path):
                 return proxy_receipts(self, "GET")
             if PASSPORTS_RE.match(self.path):
@@ -411,7 +420,15 @@ def make_handler(engine, poller=None, avito_poller=None):
             if path == "/api/events":
                 return self._events()
             if path == "/api/chats":
-                return self._send(200, {"chats": [engine.chat_view(c["id"]) for c in store.chats()]})
+                hide_tests = not gate.unlocked(self.headers) if gate.configured() else False
+                return self._send(200, {"chats": [engine.chat_view(c["id"]) for c in store.chats()
+                                                  if not (hide_tests and c["external_id"].startswith("test:"))]})
+            if path == "/api/engineer":
+                return self._send(200, gate.status(self.headers))
+            if path in ("/api/test-options", "/api/schemes"):
+                refused = self._engineer_refused()
+                if refused:
+                    return self._send(*refused)
             if path == "/api/test-options":
                 return self._send(200, engine.test_options())
             if APT_RE.match(path):
@@ -514,7 +531,7 @@ def make_handler(engine, poller=None, avito_poller=None):
             if cross_site(self.headers):
                 return self._send(403, {"error": "request from another website refused"})
             if EDITOR_RE.match(self.path):
-                return proxy_editor(self, "PUT")
+                return self._editor("PUT")
             if RECEIPTS_RE.match(self.path):
                 return proxy_receipts(self, "PUT")
             if PASSPORTS_RE.match(self.path):
@@ -549,6 +566,14 @@ def make_handler(engine, poller=None, avito_poller=None):
             body = self._body()
             if body is None:
                 return
+            if "engineer" in body:
+                return self._send(403, {"error": "the engineer password is set in settings.bat (INBOX_ENGINEER_PASSWORD) "
+                                                 "or config.json, not here"})
+            now = config.get()
+            if any(k in body and body[k] != now[k] for k in ("scheme", "scheme_dir")):
+                refused = self._engineer_refused()
+                if refused:
+                    return self._send(*refused)
             owner = body.get("owner")
             # passports are deleted, backups and the owner's rules: with an owner password, only the owner changes them
             if any(k in body for k in OWNER_SETTINGS) and self._changes_owner_settings(body):
@@ -585,7 +610,7 @@ def make_handler(engine, poller=None, avito_poller=None):
             if cross_site(self.headers):
                 return self._send(403, {"error": "request from another website refused"})
             if EDITOR_RE.match(self.path):
-                return proxy_editor(self, "POST")
+                return self._editor("POST")
             if RECEIPTS_RE.match(self.path):
                 return proxy_receipts(self, "POST")
             if PASSPORTS_RE.match(self.path):
@@ -638,7 +663,18 @@ def make_handler(engine, poller=None, avito_poller=None):
                 store.mark_notifications_read(int(cid) if isinstance(cid, int) else None)
                 bus.publish("notifications_read", {"chat_id": cid})
                 return self._send(200, {"ok": True})
+            if path == "/api/engineer/unlock":
+                status, answer, extra = gate.unlock(body.get("password"))
+                return self._raw(status, json.dumps(answer).encode("utf-8"), "application/json; charset=utf-8",
+                                 headers=extra)
+            if path == "/api/engineer/lock":
+                status, answer, extra = gate.lock(self.headers)
+                return self._raw(status, json.dumps(answer).encode("utf-8"), "application/json; charset=utf-8",
+                                 headers=extra)
             if path == "/api/test-message":
+                refused = self._engineer_refused()
+                if refused:
+                    return self._send(*refused)
                 channel = body.get("channel") or "test"
                 if channel not in CHANNELS and channel != "test":
                     return self._send(400, {"error": "unknown channel"})
@@ -774,6 +810,16 @@ def make_handler(engine, poller=None, avito_poller=None):
 
         def _owner_ok(self) -> bool:
             return self._owner_auth() is None
+
+        def _engineer_refused(self):
+            """None when this request may use the engineer tools, else (status, answer)."""
+            return gate.refused(self.headers)
+
+        def _editor(self, method: str) -> None:
+            refused = self._engineer_refused()
+            if refused:
+                return service_down(self, refused[0], refused[1]["error"], "Engineer mode is locked", "Locked")
+            return proxy_editor(self, method)
 
         def _apartments(self, method: str, path: str, body: dict) -> None:
             apts = engine.apartments
