@@ -12,6 +12,7 @@
 
 Start the app first (start.bat), then run selftest.bat. The report is printed and saved in selftest_reports\\.
 Owner password (if you set one): --password ... or INBOX_OWNER_PASSWORD in settings.bat.
+Engineer password (if you set one; the guest test uses test chats): --engineer-password ... or INBOX_ENGINEER_PASSWORD.
 Exit code 0 = everything passed.
 """
 from __future__ import annotations
@@ -68,13 +69,15 @@ class Report:
 
 # ---------------------------------------------------------------- HTTP
 class Inbox:
-    def __init__(self, url: str, password: str = ""):
-        self.url, self.password = url.rstrip("/"), password
+    def __init__(self, url: str, password: str = "", engineer_password: str = ""):
+        self.url, self.password, self.engineer_password = url.rstrip("/"), password, engineer_password
 
     def call(self, path: str, body=None, method: str | None = None, timeout: float = 30):
         headers = {"Content-Type": "application/json"}
         if self.password:
             headers["X-Owner-Password"] = urllib.parse.quote(self.password)
+        if self.engineer_password:                       # test chats are engineer mode (operator_chat/inbox/engineer.py)
+            headers["X-Engineer-Password"] = urllib.parse.quote(self.engineer_password)
         data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
         req = urllib.request.Request(self.url + path, data=data, headers=headers,
                                      method=method or ("POST" if data is not None else "GET"))
@@ -409,6 +412,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Self-test of the rent bot on this computer.")
     ap.add_argument("--url", default=os.environ.get("INBOX_URL", "http://127.0.0.1:18090"))
     ap.add_argument("--password", default=os.environ.get("INBOX_OWNER_PASSWORD", ""))
+    ap.add_argument("--engineer-password", default=os.environ.get("INBOX_ENGINEER_PASSWORD", ""))
     ap.add_argument("--passport", type=Path, help="a passport photo (main spread)")
     ap.add_argument("--receipt", type=Path, help="a payment receipt photo")
     ap.add_argument("--no-unit", action="store_true", help="skip the unit tests")
@@ -421,7 +425,7 @@ def main(argv=None) -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     rep = Report()
-    inbox = Inbox(a.url, a.password)
+    inbox = Inbox(a.url, a.password, a.engineer_password)
     print("1. SERVICES")
     up = check_services(rep, inbox, a.rc_login)
     if not a.no_unit:

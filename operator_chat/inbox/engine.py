@@ -44,6 +44,7 @@ from workflow_builder import live as wf_live           # noqa: E402
 from workflow_builder.llm import LLMError              # noqa: E402
 from workflow_builder.runtime import WorkflowError     # noqa: E402
 from workflow_builder.store import SchemeError, load_scheme  # noqa: E402
+from workflow_builder.stages import is_valid_stage, stage_info  # noqa: E402
 
 ADMIN_INSTRUCTION = (
     "Call the manager when you cannot answer properly: the question is outside the scenario, the guest is upset or "
@@ -93,6 +94,7 @@ class Engine:
         self.avito = avito                 # AvitoClient when .env has the Avito keys
         self._queues: dict[int, list] = {}
         self._qlock = threading.Lock()
+        self._index_cache = None           # (scheme file, mtime) -> state names, stages, timers: see _scheme_index
         self.typing: set[int] = set()
         self.reviews = reviews_mod.OwnerReviews(self)     # passport / receipt photos the owner approves or declines
         self.photos = photos_mod.GuestPhotos(self)         # guest photos are deleted after a few days
@@ -381,7 +383,63 @@ class Engine:
             chat["apartment_manual"] = bool((chat["context"] or {}).get("apartment_id"))
             chat["payment_method"] = (chat["context"] or {}).get("payment_method") or ""
             chat["payment_default"] = ((self.config.get().get("payment") or {}).get("default_method")) or ""
+            chat.update(self.stage_view(chat_id, chat["mode"]))
         return chat
+
+    # ---------- the guest's stage: the badge in the chat list ----------
+    def _scheme_index(self) -> dict | None:
+        """State names, stages and timers of the scheme file. Read again only when the file changes: chat_view runs
+        for every chat of the list. None when the scheme cannot be read."""
+        path = self.config.scheme_dir() / (self.config.get()["scheme"] + ".json")
+        try:
+            key = (str(path), path.stat().st_mtime_ns)
+        except OSError:
+            return None
+        cached = self._index_cache
+        if cached and cached[0] == key:
+            return cached[1]
+        try:
+            scheme = load_scheme(path)
+        except (SchemeError, OSError, ValueError):
+            return None
+        events = {e["id"]: e for e in scheme.get("events") or []}
+        timers: dict[str, list] = {}
+        for tm in scheme.get("timers") or []:
+            timers.setdefault(tm["in_state"], []).append(
+                {"name": (events.get(tm["event"]) or {}).get("name") or tm["event"], "after_seconds": tm["after_seconds"]})
+        index = {"states": {s["id"]: {"name": s.get("name") or s["id"], "stage": s.get("stage")} for s in scheme["states"]},
+                 "timers": timers}
+        self._index_cache = (key, index)
+        return index
+
+    def stage_view(self, chat_id: int, mode: str = "ai") -> dict:
+        """{"stage": {"n", "name", "kept"} | None, "phase": {"id", "name"} | None, "since": ts | None,
+        "timer": {"name", "due_at"} | None}. A phase without a stage of its own (the administrator hand-off) keeps the
+        stage the guest had before ("kept": true). "since" is unknown (None) for chats from before it was counted;
+        the timer is shown only while the bot leads the chat (a manager's chat has no running timers)."""
+        none = {"stage": None, "phase": None, "since": None, "timer": None}
+        state = (self.store.session(chat_id) or {}).get("state")
+        index = self._scheme_index() if state else None
+        if index is None:
+            return none
+        info = index["states"].get(state) or {"name": state, "stage": None}
+        stage = stage_info(info["stage"])
+        if stage:
+            stage["kept"] = False
+        else:
+            try:
+                stage = stage_info(int(self.store.meta(f"stage:{chat_id}") or 0))
+            except ValueError:
+                stage = None
+            if stage:
+                stage["kept"] = True
+        since = self._state_since(chat_id, state)
+        timers = index["timers"].get(state) or []
+        timer = None
+        if timers and since and mode == "ai":
+            first = min(timers, key=lambda t: t["after_seconds"])
+            timer = {"name": first["name"], "due_at": since + first["after_seconds"]}
+        return {"stage": stage, "phase": {"id": state, "name": info["name"]}, "since": since, "timer": timer}
 
     # ---------- guest messages the AI has not seen yet (manual trigger) ----------
     def _seen_key(self, chat_id: int) -> str:
@@ -603,6 +661,9 @@ class Engine:
         self.store.save_session(chat_id, out["session"])
         if out["session"] and out["session"].get("state") != before:       # timers count from here
             self.store.set_meta(f"state_since:{chat_id}", json.dumps([out["session"]["state"], time.time()]))
+            entered = ((self._scheme_index() or {}).get("states") or {}).get(out["session"]["state"]) or {}
+            if is_valid_stage(entered.get("stage")):          # kept for phases without a stage (administrator)
+                self.store.set_meta(f"stage:{chat_id}", str(entered["stage"]))
             # a new phase entry (msg_id: the guest message of this turn); a review phase opens a review for the owner
             self.reviews.entered(chat_id, out["session"]["state"], msg_id)
         if event and trace.get("refused"):
@@ -731,8 +792,11 @@ class Engine:
 
     def restart_scenario(self, chat_id: int) -> dict:
         self.store.save_session(chat_id, None)
+        self.store.set_meta(f"stage:{chat_id}", "")
         self.note(chat_id, "The scenario starts again from the first step with the next guest message.")
-        return self.chat_view(chat_id)
+        view = self.chat_view(chat_id)
+        self.bus.publish("chat", {"chat": view})          # the stage badge goes away in every open inbox
+        return view
 
     # ---------- RealtyCalendar debt ----------
     def realty_settings(self) -> dict:

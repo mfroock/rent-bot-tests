@@ -1,53 +1,74 @@
-/* ---------- design tokens: the single source for every page (index, owner, booking, api) ---------- */
+/* ---------- design tokens: the single source for every page (index, owner, booking, api) ----------
+   StyleSeed design lock: /STYLESEED.md (operations-console x enterprise-workbench x warm-clay-commerce).
+   Colour values come from the compiled palette (.styleseed/palette.css, palette-dark.css, key #A64005);
+   control height and corners from the decisions ledger (.styleseed/decisions.json, D-001..D-003). */
 :root {
   /* type */
   --font: system-ui, "Segoe UI", -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
-  /* shape and rhythm */
-  --r-sm: 8px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px;
+  /* shape and rhythm: enterprise-workbench is rectangular. --r-pill is kept as a name for the old
+     pill-shaped controls, which now take the recorded control corner (D-002). */
+  --r-sm: 3px; --r-md: 6px; --r-lg: 6px; --r-pill: 6px;
+  --control-h: 32px;                                   /* D-001 */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
-  --ease: cubic-bezier(.2, 0, 0, 1); --dur: 140ms;
+  --ease: cubic-bezier(.2, 0, 0, 1); --dur: 120ms;     /* Snap, restrained */
+
+  /* palette roles (light, warm clay) */
+  --ss-background: #F8F2ED; --ss-surface: #FFFCF9; --ss-chrome: #E7E0D9;
+  --ss-foreground: #0D0B09; --ss-muted: #534F4C; --ss-border: #C1B9B1;
+  --ss-primary: #8E4728; --ss-primary-hover: #814125; --ss-primary-soft: #FFE5DB; --ss-on-primary: #FEFBF9;
+  --ss-accent: #7B4A71; --ss-focus: #7B4A71;
+  --ss-success: #006425; --ss-warning: #6E4B00; --ss-danger: #902824; --ss-on-status: #FEFBF9;
+
   /* colour: neutrals */
-  --text: #17212b; --muted: #5f6b76; --line: #dfe4ea;
-  --side: #ffffff; --hover: #f1f4f7; --bg-app: #eef1f5; --rail: #f7f9fb;
-  --input: #ffffff; --popup: #ffffff;
-  /* colour: accent (white text on --accent is 5:1) */
-  --accent: #1f6fcc; --accent-hover: #195cab; --accent-text: #1a5fb0; --accent-soft: #e5effb;
-  --active: #1f6fcc; --active-text: #ffffff;
-  /* colour: status */
-  --bad: #c62828; --bad-fill: #c62828; --ok: #2e7d32; --ok-fill: #2e7d32; --ai: #9a5b00; --ai-fill: #9a5b00;
-  --warn-bg: #fff4d6; --warn-line: #e0b13a; --unread: #6b7680;
-  /* colour: conversation */
-  --chat-bg: linear-gradient(180deg, #e9eef4 0%, #dfe7ef 100%);
-  --in: #ffffff; --in-line: #dbe1e8; --in-meta: #66717c;
-  --out: #d9eafb; --out-meta: #3b6a9a; --bot: #1f5f9f; --me: #1b6b2a;
-  --out-bot: #e7ebf0; --out-bot-meta: #5d6873; --out-ai: #fdefd0; --out-ai-meta: #865100;
-  --note-bg: #fff6dc; --note-text: #6b4a00; --note-line: #ecd48a;
-  --pill: rgba(52, 66, 82, .78); --pill-text: #ffffff;
-  /* elevation */
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, .10);
-  --shadow: 0 0 0 1px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .16);
-  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  --text: var(--ss-foreground); --muted: var(--ss-muted);
+  --line: color-mix(in srgb, var(--ss-border) 55%, var(--ss-surface));
+  --side: var(--ss-surface); --hover: color-mix(in srgb, var(--ss-chrome) 55%, var(--ss-surface));
+  --bg-app: var(--ss-background); --rail: var(--ss-chrome);
+  --input: var(--ss-surface); --popup: var(--ss-surface);
+  /* colour: action (clay). --on-fill is the text on every solid action or status fill */
+  --accent: var(--ss-primary); --accent-hover: var(--ss-primary-hover); --accent-text: var(--ss-primary);
+  --accent-soft: var(--ss-primary-soft); --on-fill: var(--ss-on-primary);
+  --active: var(--ss-primary); --active-text: var(--ss-on-primary);
+  /* colour: status (text and fill share one role; text always accompanies the colour) */
+  --bad: var(--ss-danger); --bad-fill: var(--ss-danger); --ok: var(--ss-success); --ok-fill: var(--ss-success);
+  --ai: var(--ss-warning); --ai-fill: var(--ss-warning);
+  --warn-bg: color-mix(in srgb, var(--ss-warning) 10%, var(--ss-surface));
+  --warn-line: color-mix(in srgb, var(--ss-warning) 45%, var(--ss-surface));
+  --unread: var(--ss-muted);
+  --tint-info: color-mix(in srgb, var(--ss-accent) 12%, var(--ss-surface));
+  --tint-ok: color-mix(in srgb, var(--ss-success) 12%, var(--ss-surface));
+  --tint-wait: color-mix(in srgb, var(--ss-warning) 14%, var(--ss-surface));
+  --tint-wait-strong: color-mix(in srgb, var(--ss-warning) 28%, var(--ss-surface));
+  /* colour: conversation (flat canvas, no gradient) */
+  --chat-bg: var(--ss-background);
+  --in: var(--ss-surface); --in-line: var(--line); --in-meta: var(--ss-muted);
+  --out: var(--ss-primary-soft); --out-meta: var(--ss-primary-hover);
+  --bot: var(--ss-accent); --me: var(--ss-success);
+  --out-bot: var(--ss-chrome); --out-bot-meta: var(--ss-muted);
+  --out-ai: var(--tint-wait); --out-ai-meta: var(--ss-warning);
+  --note-bg: var(--warn-bg); --note-text: var(--ss-warning); --note-line: var(--warn-line);
+  --pill: color-mix(in srgb, var(--ss-foreground) 72%, transparent); --pill-text: var(--ss-surface);
+  /* elevation: 1px boundaries and tonal layers; shadow only on overlays (popups, dialogs, toasts) */
+  --shadow-sm: 0 0 0 1px var(--line);
+  --shadow: 0 0 0 1px var(--ss-border), 0 8px 24px color-mix(in srgb, var(--ss-foreground) 14%, transparent);
+  --ring: 0 0 0 2px var(--ss-surface), 0 0 0 4px var(--ss-focus);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #e9ecef; --muted: #9ba5b0; --line: #2f353d;
-    --side: #1b1f24; --hover: #262b32; --bg-app: #14171b; --rail: #171a1e;
-    --input: #14181c; --popup: #242930;
-    --accent: #2f6fc9; --accent-hover: #3a7bd8; --accent-text: #7db6f5; --accent-soft: #1d2f47;
-    --active: #2f6fc9; --active-text: #ffffff;
-    --bad: #ff8a80; --ok: #8fdc7e; --ai: #f0b44c;
-    --warn-bg: #3a3118; --warn-line: #a8821f; --unread: #5f6a75;
-    --chat-bg: linear-gradient(180deg, #161b21 0%, #11151a 100%);
-    --in: #232930; --in-line: #313840; --in-meta: #8f9aa6;
-    --out: #24466f; --out-meta: #aecbee; --bot: #6ab3f3; --me: #8fdc7e;
-    --out-bot: #2b3139; --out-bot-meta: #9aa5b1; --out-ai: #43351a; --out-ai-meta: #e3c07a;
-    --note-bg: #3a3118; --note-text: #f0d79a; --note-line: #6b5a22;
-    --pill: rgba(0, 0, 0, .5);
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
-    --shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 10px 30px rgba(0, 0, 0, .55);
-    --ring: 0 0 0 3px color-mix(in srgb, var(--accent-text) 45%, transparent);
+    /* palette roles (dark, warm clay; tonal ramp + hairline) */
+    --ss-background: #0B0806; --ss-surface: #14110E; --ss-chrome: #1E1813;
+    --ss-foreground: #F4F1EF; --ss-muted: #A8A4A0; --ss-border: #3D3730;
+    --ss-primary: #EA9B7A; --ss-primary-hover: #F2B29A; --ss-primary-soft: #3A2419; --ss-on-primary: #040302;
+    --ss-accent: #DDA6D0; --ss-focus: #95C9FF;
+    --ss-success: #73D083; --ss-warning: #E1AD57; --ss-danger: #FF968A; --ss-on-status: #040302;
+    --on-fill: var(--ss-on-primary);
+    --line: var(--ss-border);
+    --hover: var(--ss-chrome); --rail: color-mix(in srgb, var(--ss-chrome) 60%, var(--ss-background));
+    --input: var(--ss-background); --popup: var(--ss-chrome);
+    --out: var(--ss-primary-soft); --out-meta: var(--ss-primary);
+    --shadow: 0 0 0 1px var(--ss-border), 0 10px 30px rgba(4, 3, 2, .6);
     color-scheme: dark;
   }
 }
@@ -654,3 +675,138 @@ body:has(.api-wrap) { background: var(--bg-app); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .icon-btn:active, .send-btn:active, .mode-btn:active, .debt-btn:active, .primary:active, .ghost:active, .danger:active, .step-chip:active { transform: none; }
 }
+
+/* =====================================================================
+   StyleSeed layer — enterprise-workbench geometry on the warm clay palette.
+   Visual only: no ids/classes renamed, JS untouched. Lock: /STYLESEED.md
+   ===================================================================== */
+/* text on solid fills follows the palette (dark mode fills are light, so white text would fail) */
+.count, .net.on, .net.on:hover, .badge, .flag, .mode-btn, .send-btn, .primary, .rev-btns button,
+.chat.on .preview .who, .chat.on .title, .chat.on .mode-icon, body .ow-item.on .ow-name { color: var(--on-fill); }
+.chat.on .badge, .chat.on .flag { background: var(--on-fill); }
+.mode-btn.back { color: var(--text); }
+.mode-btn.ai:disabled { color: var(--muted); }
+@media (prefers-color-scheme: dark) { .msg.out .who.manager { color: var(--out-meta); } }
+
+/* controls: one height (D-001) and one corner (D-002/D-003), rectangular */
+.mode-btn, .debt-btn, .apt-pill, .primary, .ghost, .danger, .text-btn {
+  min-height: var(--control-h); padding-block: 0; padding-inline: 12px; border-radius: var(--r-md);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; }
+.mode-btn, .primary { box-shadow: none; }
+.search { height: var(--control-h); border-radius: var(--r-md); background: var(--input); box-shadow: inset 0 0 0 1px var(--line); }
+.icon-btn { width: var(--control-h); height: var(--control-h); border-radius: var(--r-md); }
+.icon-btn svg { width: 20px; height: 20px; }
+.send-btn { width: 40px; height: 40px; border-radius: var(--r-md); box-shadow: none; }
+#input { border-radius: var(--r-md); padding: 9px 12px; box-shadow: inset 0 0 0 1px var(--ss-border); }
+dialog input[type=text], dialog input[type=password], dialog input[type=number], dialog input[type=date], dialog input[type=time], dialog select, dialog textarea,
+.ow-form input[type=text], .ow-form input[type=password], .ow-form textarea, .chips, #qwenPrompt, .api-ask textarea, .bk-top input, .rev-side input[type=text] {
+  border-radius: var(--r-md); border-color: var(--ss-border); font-size: 14px; }
+dialog input[type=text], dialog input[type=password], dialog input[type=number], dialog input[type=date], dialog input[type=time], dialog select,
+.ow-form input[type=text], .ow-form input[type=password], .bk-top input, .rev-side input[type=text] { min-height: var(--control-h); padding-block: 4px; }
+.search:focus-within { box-shadow: var(--ring); }
+:focus-visible { outline: 2px solid var(--ss-focus); outline-offset: 2px; }
+
+/* shell: chrome rail, hairline boundaries, no floating shadows on panels */
+#rail { background: var(--rail); }
+.rail-btn { border-radius: var(--r-md); }
+.rail-btn.on { background: var(--side); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--line); }
+.rail-btn.on::before { border-radius: 0; background: var(--accent); }
+#convHead, body .bk-top { box-shadow: none; border-bottom: 1px solid var(--line); }
+
+/* queue: dense rows, clay marks the selected conversation */
+#chatList { padding: 4px; gap: 1px; }
+.chat { border-radius: var(--r-sm); padding: 7px 8px; gap: 10px; }
+.chat.on { box-shadow: none; }
+.ava { width: 44px; height: 44px; }
+.ava .circle { font-size: 16px; text-shadow: none; }
+.ava .net-badge { width: 18px; height: 18px; box-shadow: none; }
+.title { font-size: 14px; }
+.preview { font-size: 13px; }
+.badge { height: 20px; min-width: 20px; padding: 0 6px; border-radius: var(--r-sm); line-height: 20px; font-size: 12px; }
+.flag { border-radius: var(--r-sm); height: 18px; line-height: 18px; text-transform: none; }
+.count { border-radius: var(--r-sm); }
+.chat:has(.flag:not(.wait)):not(.on)::before { border-radius: 0; top: 0; bottom: 0; }
+.net { border-radius: var(--r-md); }
+
+/* conversation: flat canvas, bubbles separated by hairline and tone, not shadow */
+.msg { border-radius: var(--r-lg); box-shadow: none; }
+.msg.in { box-shadow: 0 0 0 1px var(--in-line); border-bottom-left-radius: var(--r-sm); }
+.msg.out { border-bottom-right-radius: var(--r-sm); }
+.msg.failed { box-shadow: 0 0 0 1.5px var(--bad); }
+.typing-bubble { border-radius: var(--r-lg); box-shadow: 0 0 0 1px var(--in-line); }
+.pill, .day.pill, #emptyState .pill, .view-empty .pill { border-radius: var(--r-sm); box-shadow: none; }
+.note.pill { border-radius: var(--r-sm); }
+#helpBanner { box-shadow: inset 3px 0 0 var(--ai); }
+#phaseBar { border-radius: var(--r-md); }
+
+/* step chips and status tags: palette tints instead of hardcoded hex */
+.step-chip { border-radius: var(--r-sm); background: var(--side); color: var(--text); }
+.step-chip.system { background: var(--tint-info); color: var(--ss-accent); }
+.step-chip.timer, .step-chip.review { background: var(--tint-wait); color: var(--ai); }
+.step-chip.timer.due { background: var(--tint-wait-strong); color: var(--text); }
+.st { border-radius: var(--r-sm); }
+.rev-kind { border-radius: var(--r-sm); background: var(--tint-info); color: var(--ss-accent); }
+.rev-kind.receipt { background: var(--tint-ok); color: var(--ok); }
+.rev-check.ok { border-color: var(--ok); }
+.rev-check.ok > b { color: var(--ok); }
+@media (prefers-color-scheme: dark) {
+  .step-chip.review { background: var(--tint-wait); color: var(--ai); }
+  .rev-kind { background: var(--tint-info); color: var(--ss-accent); }
+  .rev-kind.receipt { background: var(--tint-ok); color: var(--ok); }
+}
+
+/* overlays: the only places with a shadow */
+.popup, .toast, dialog { border-radius: var(--r-lg); border-color: var(--ss-border); }
+.popup > button, .notif { border-radius: var(--r-sm); }
+.json-head, .rev-head { border-radius: var(--r-lg) var(--r-lg) 0 0; }
+dialog::backdrop { background: color-mix(in srgb, var(--ss-foreground) 45%, transparent); backdrop-filter: none; }
+.toast { border-left-width: 3px; }
+
+/* panels, cards, tables on the owner / booking / api pages */
+.stay, #debtResult, .who-card, #testBox, .rev-photo, .rev-texts p, #jsonBody, .who-card pre { border-radius: var(--r-md); }
+body .ow-group, body .card, body .api-ask { border-radius: var(--r-md); box-shadow: none; border: 1px solid var(--line); }
+body .ow-table, body .reqs, body .pane, body .api-docs, body .ow-private { border-radius: var(--r-md); }
+body .ow-item { border-radius: var(--r-sm); }
+body .ow-item.on, body .tabs button.on { box-shadow: none; }
+body .ow-table th { background: var(--rail); font-size: 12px; font-weight: 600; color: var(--muted); }
+body .m { border-radius: var(--r-lg); }
+body .ow-tab { border-radius: var(--r-md); }
+body .chip { border-radius: var(--r-sm); }
+#debtResult .amount, #infoBody .amount { font-size: 24px; }
+.rev-btns button { border-radius: var(--r-md); min-height: 40px; padding-block: 0; }
+
+/* ---------- engineer mode (engineer.js): engineer-only parts are hidden from everyday users ---------- */
+body:not(.engineer) [data-engineer] { display: none !important; }
+#dlgEngineer { width: min(400px, calc(100vw - 32px)); }
+
+/* ---------- Settings → keys (Avito, RealtyCalendar): steps, paste helpers, saved state per field ---------- */
+.ghost { border: 1px solid var(--ss-border); background: transparent; color: var(--text); font-weight: 600; }
+.ghost:hover:not(:disabled) { background: var(--hover); }
+.keys-card { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--side); font-size: 14px; }
+.keys-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.keys-head b { font-size: 15px; }
+.key-state { padding: 2px 8px; border-radius: var(--r-sm); font-size: 12px; font-weight: 600; background: var(--hover); color: var(--muted); }
+.key-state.ok { background: var(--tint-ok); color: var(--ok); }
+.key-state.bad { background: var(--tint-wait); color: var(--ai); }
+.keys-steps { margin: 0; padding-left: 20px; color: var(--text); display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+.paste-all { border: 1px dashed var(--ss-border); border-radius: var(--r-md); padding: 6px 10px; }
+.paste-all summary { cursor: pointer; color: var(--accent-text); font-weight: 600; font-size: 13.5px; }
+.paste-all textarea { width: 100%; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--ss-border); border-radius: var(--r-md); background: var(--input); color: var(--text); font: 13px/1.45 var(--mono); resize: vertical; }
+.paste-all .hint { margin-top: 4px; }
+.key-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+@media (max-width: 560px) { .key-grid { grid-template-columns: 1fr; } }
+dialog .key-field, .key-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--text); font-size: 13px; }
+.key-label { display: flex; align-items: baseline; gap: 6px; font-weight: 600; }
+.key-label i { font-style: normal; font-weight: 400; color: var(--muted); }
+.key-saved { margin-left: auto; font-weight: 400; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.key-saved.on { color: var(--ok); }
+.key-box { display: flex; align-items: stretch; gap: 0; }
+.key-box input { flex: 1; min-width: 0; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; font-family: var(--mono) !important; font-size: 13px !important; }
+.key-box input.filled { border-color: var(--ok) !important; }
+.key-box button { flex: none; min-width: 0; padding: 0 9px; border: 1px solid var(--ss-border); border-left: 0; background: var(--hover); color: var(--text); font-size: 12.5px; font-weight: 600; }
+.key-box button:last-child { border-radius: 0 var(--r-md) var(--r-md) 0; }
+.key-box button:hover { background: var(--line); }
+.keys-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.key-msg { margin: 0; font-size: 13px; }
+.key-msg:empty { display: none; }
+.key-msg.ok { color: var(--ok); } .key-msg.bad { color: var(--bad); }

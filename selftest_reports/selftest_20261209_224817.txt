@@ -1,0 +1,23 @@
+SELF-TEST 2026-12-09 22:48
+
+
+1. SERVICES
+  PASS  inbox — http://127.0.0.1:18090, scheme «zaselenie», AI help, trigger manual
+  WARN  Avito — off (no keys: Settings -> Keys)
+  PASS  editor — port 8080
+  WARN  RealtyCalendar service — the RealtyCalendar service at http://127.0.0.1:8765 is not reachable ([Errno 111] Connection refused). Start it: rc_debt.py --serve
+  WARN  receipt checker — port 8000 not answering: the guest test will wait for the owner instead
+  WARN  passport checker — port 8002 not answering: the guest test will wait for the owner instead
+  PASS  automatic checks — passport on, receipt on, approve by itself on
+
+2. UNIT TESTS
+  PASS  inbox (operator_chat) — Ran 332 tests in 96.075s · OK (96 s)
+  PASS  scheme editor (rent_workflow_studio) — Ran 86 tests in 10.025s · OK (10 s)
+  PASS  RealtyCalendar service (rc-bot) — Ran 16 tests in 0.519s · OK (1 s)
+  SKIP  receipt checker — no /root/rent-bot-tests/receipt_analyzer/venv/bin/python. Make it once: cd /root/rent-bot-tests/receipt_analyzer && python -m venv venv && venv\Scripts\pip install -r requirements.txt  (README_FIRST.t
+  SKIP  passport checker — no /root/rent-bot-tests/passport_analyzer/venv/bin/python. Make it once: cd /root/rent-bot-tests/passport_analyzer && python -m venv venv && venv\Scripts\pip install -r requirements.txt  (README_FIRST
+
+3. GUEST (test chat)
+  SKIP  guest test — no passport photo: put one in passport_analyzer\test_passports or use --passport
+
+RESULT: 6 passed, 0 failed, 4 warnings, 3 skipped

@@ -1,0 +1,669 @@
+{
+  "proposalVersion": 2,
+  "inputs": {
+    "mode": "legacy",
+    "artifact": null,
+    "page": "dashboard",
+    "pageRow": "dashboard",
+    "surface": "pointer",
+    "density": "compact",
+    "recipe": "enterprise-workbench",
+    "references": [],
+    "own": null
+  },
+  "pack": {
+    "run": "2026-11-12",
+    "lineages": 5,
+    "withScreens": 4,
+    "productSystems": 2,
+    "kits": 2,
+    "fragmentOnly": 1,
+    "screens": 23,
+    "viewports": [
+      1440,
+      390
+    ],
+    "touch": false,
+    "systems": [
+      {
+        "name": "AWS Cloudscape",
+        "kind": "product-system",
+        "screens": 8,
+        "fragments": 0
+      },
+      {
+        "name": "Ant Design Pro",
+        "kind": "kit",
+        "screens": 10,
+        "fragments": 0
+      },
+      {
+        "name": "shadcn/ui",
+        "kind": "kit",
+        "screens": 2,
+        "fragments": 0
+      },
+      {
+        "name": "GitHub Primer",
+        "kind": "product-system",
+        "screens": 3,
+        "fragments": 0
+      },
+      {
+        "name": "IBM Carbon",
+        "kind": "product-system",
+        "screens": 0,
+        "fragments": 1
+      }
+    ]
+  },
+  "rule": {
+    "minMeasured": 3,
+    "minLineages": 3,
+    "shareNum": 2,
+    "shareDen": 3,
+    "minProductSystems": 1
+  },
+  "ledger": {
+    "path": ".styleseed/decisions.json",
+    "entries": 0,
+    "nextId": "D-001"
+  },
+  "axes": [
+    {
+      "axis": "controlHeights",
+      "title": "Control height",
+      "status": "split",
+      "partial": false,
+      "recorded": null,
+      "scoped": [],
+      "own": null,
+      "corpus": {
+        "status": "split",
+        "reason": null,
+        "lines": [
+          {
+            "claim": "button.height",
+            "status": "split",
+            "pageType": "dashboard",
+            "viewport": 1440,
+            "measured": 3,
+            "buckets": [
+              {
+                "value": 32,
+                "lineages": 2,
+                "productSystems": 1,
+                "kits": 1
+              },
+              {
+                "value": 24,
+                "lineages": 1,
+                "productSystems": 0,
+                "kits": 1
+              }
+            ],
+            "text": "Default button height: 32px on 2 of 3 measured systems (1 product system, 1 kit); 24px on 1 (1 kit). Dashboard pages, 1440 wide. Under the proposal rule; shown as measured. Other rows: list 32px on 2 of 2 · form 32px on 3 of 4 · detail 32px on 2 of 3 · pooled 32px on 2 of 4."
+          },
+          {
+            "claim": "field.height",
+            "status": "split",
+            "pageType": "all",
+            "viewport": 1440,
+            "measured": 3,
+            "buckets": [
+              {
+                "value": 32,
+                "lineages": 2,
+                "productSystems": 1,
+                "kits": 1
+              },
+              {
+                "value": "mixed",
+                "lineages": 1,
+                "productSystems": 0,
+                "kits": 1
+              }
+            ],
+            "text": "Default text field height: 32px on 2 of 3 measured systems (1 product system, 1 kit); no single value on 1 (1 kit). All page types pooled, 1440 wide. Under the proposal rule; shown as measured. With form fragments counted: 32px on 2 of 4 measured systems (1 product system, 1 kit); 40px on 1 (1 product system); no single value on 1 (1 kit). Other rows: dashboard no lead among 2 · list 32px on 2 of 2 · form 32px on 2 of 3 · detail 32px on 1 of 1."
+          }
+        ],
+        "notes": [
+          {
+            "claim": "controls.shareHeight",
+            "status": "agree",
+            "text": "Fields and buttons share one height: yes on 3 of 3 measured systems (1 product system, 2 kits). All page types pooled, 1440 wide."
+          },
+          {
+            "claim": "controls.pointerUnder44",
+            "status": "agree",
+            "text": "Default buttons under 44px: yes on 3 of 3 measured systems (1 product system, 2 kits). Dashboard pages, 1440 wide."
+          },
+          {
+            "claim": "controls.narrowAtLeast44",
+            "status": "agree",
+            "text": "Default buttons at least 44px: no on 3 of 3 measured systems (1 product system, 2 kits). Dashboard pages, 390 wide. A width, not touch input."
+          },
+          {
+            "claim": "lineage.buttonHeight",
+            "status": "thin",
+            "text": "One button height across a system's measured screens: no on 1 of 2 measured systems (1 kit); yes on 1 (1 product system). All page types pooled, 1440 wide."
+          }
+        ]
+      },
+      "floor": null,
+      "options": [
+        {
+          "basis": "corpus",
+          "values": [
+            32
+          ],
+          "counts": [
+            {
+              "claim": "button.height",
+              "label": "default button height",
+              "value": 32,
+              "lineages": 2,
+              "measured": 3,
+              "productSystems": 1,
+              "kits": 1,
+              "pageType": "dashboard",
+              "viewport": 1440
+            },
+            {
+              "claim": "field.height",
+              "label": "default text field height",
+              "value": 32,
+              "lineages": 2,
+              "measured": 3,
+              "productSystems": 1,
+              "kits": 1,
+              "pageType": "all",
+              "viewport": 1440
+            }
+          ],
+          "partial": false,
+          "source": "corpus:2026-11-12#button.height+field.height@dashboard/1440,all/1440",
+          "entry": {
+            "kind": "decision",
+            "axis": "controlHeights",
+            "values": [
+              32
+            ],
+            "statement": "The default button height and the default text field height are 32px. Basis: default button height 32px on 2 of 3 measured systems, default text field height 32px on 2 of 3 measured systems (dashboard pages and all page types pooled, corpus run 2026-11-12).",
+            "approvedBy": "",
+            "date": "",
+            "source": "corpus:2026-11-12#button.height+field.height@dashboard/1440,all/1440"
+          }
+        },
+        {
+          "basis": "corpus",
+          "values": [
+            24
+          ],
+          "counts": [
+            {
+              "claim": "button.height",
+              "label": "default button height",
+              "value": 24,
+              "lineages": 1,
+              "measured": 3,
+              "productSystems": 0,
+              "kits": 1,
+              "pageType": "dashboard",
+              "viewport": 1440
+            }
+          ],
+          "partial": false,
+          "source": "corpus:2026-11-12#button.height@dashboard/1440",
+          "entry": {
+            "kind": "decision",
+            "axis": "controlHeights",
+            "values": [
+              24
+            ],
+            "statement": "The default button height is 24px. Basis: 24px on 1 of 3 measured systems (dashboard pages, corpus run 2026-11-12).",
+            "approvedBy": "",
+            "date": "",
+            "source": "corpus:2026-11-12#button.height@dashboard/1440"
+          }
+        },
+        {
+          "basis": "engine-default",
+          "values": [
+            24,
+            28,
+            32,
+            36,
+            40,
+            48
+          ],
+          "from": "brand recipe enterprise-workbench: default controls 36px; the components of this StyleSeed version draw 24, 28, 32, 36, 40, 48px",
+          "source": "engine-default:recipe.enterprise-workbench (not measured)",
+          "entry": {
+            "kind": "decision",
+            "axis": "controlHeights",
+            "values": [
+              24,
+              28,
+              32,
+              36,
+              40,
+              48
+            ],
+            "statement": "Controls use these heights: 24, 28, 32, 36, 40, 48px. Basis: engine default, not measured (brand recipe enterprise-workbench: default controls 36px; the components of this StyleSeed version draw 24, 28, 32, 36, 40, 48px).",
+            "approvedBy": "",
+            "date": "",
+            "source": "engine-default:recipe.enterprise-workbench (not measured)"
+          }
+        }
+      ],
+      "proposed": null
+    },
+    {
+      "axis": "typeSizes",
+      "title": "Type sizes",
+      "status": "proposed",
+      "partial": true,
+      "recorded": null,
+      "scoped": [],
+      "own": null,
+      "corpus": {
+        "status": "agree",
+        "reason": null,
+        "lines": [
+          {
+            "claim": "field.textSize",
+            "status": "agree",
+            "pageType": "all",
+            "viewport": 1440,
+            "measured": 3,
+            "buckets": [
+              {
+                "value": 14,
+                "lineages": 3,
+                "productSystems": 1,
+                "kits": 2
+              }
+            ],
+            "text": "Text field text size: 14px on 3 of 3 measured systems (1 product system, 2 kits). All page types pooled, 1440 wide. With form fragments counted: 14px on 4 of 4 measured systems (2 product systems, 2 kits). Other rows: dashboard 14px on 2 of 2 · list 14px on 2 of 2 · form 14px on 3 of 3 · detail 14px on 1 of 1."
+          },
+          {
+            "claim": "text.bodySize",
+            "status": "agree",
+            "pageType": "dashboard",
+            "viewport": 1440,
+            "measured": 3,
+            "buckets": [
+              {
+                "value": 14,
+                "lineages": 3,
+                "productSystems": 1,
+                "kits": 2
+              }
+            ],
+            "text": "Body text size: 14px on 3 of 3 measured systems (1 product system, 2 kits). Dashboard pages, 1440 wide. Other rows: list 14px on 2 of 2 · form 14px on 2 of 3 · detail 14px on 2 of 3 · pooled 14px on 3 of 4."
+          }
+        ],
+        "notes": []
+      },
+      "floor": null,
+      "options": [
+        {
+          "basis": "corpus",
+          "values": [
+            14
+          ],
+          "counts": [
+            {
+              "claim": "field.textSize",
+              "label": "text field text size",
+              "value": 14,
+              "lineages": 3,
+              "measured": 3,
+              "productSystems": 1,
+              "kits": 2,
+              "pageType": "all",
+              "viewport": 1440
+            },
+            {
+              "claim": "text.bodySize",
+              "label": "body text size",
+              "value": 14,
+              "lineages": 3,
+              "measured": 3,
+              "productSystems": 1,
+              "kits": 2,
+              "pageType": "dashboard",
+              "viewport": 1440
+            }
+          ],
+          "partial": true,
+          "source": "corpus:2026-11-12#field.textSize+text.bodySize@all/1440,dashboard/1440",
+          "entry": {
+            "kind": "decision",
+            "axis": "typeSizes",
+            "values": [
+              14
+            ],
+            "statement": "The text field text size and the body text size are 14px. Basis: text field text size 14px on 3 of 3 measured systems, body text size 14px on 3 of 3 measured systems (all page types pooled and dashboard pages, corpus run 2026-11-12).",
+            "approvedBy": "",
+            "date": "",
+            "source": "corpus:2026-11-12#field.textSize+text.bodySize@all/1440,dashboard/1440"
+          }
+        },
+        {
+          "basis": "engine-default",
+          "values": [
+            14
+          ],
+          "from": "button md 14px, input 14px from 768 wide, select 14px, table 14px",
+          "source": "engine-default:components (not measured)",
+          "entry": {
+            "kind": "decision",
+            "axis": "typeSizes",
+            "values": [
+              14
+            ],
+            "statement": "Text uses these sizes: 14px. Basis: engine default, not measured (button md 14px, input 14px from 768 wide, select 14px, table 14px).",
+            "approvedBy": "",
+            "date": "",
+            "source": "engine-default:components (not measured)"
+          }
+        }
+      ],
+      "proposed": 0
+    },
+    {
+      "axis": "radii",
+      "title": "Corner radius",
+      "status": "unmeasured",
+      "partial": false,
+      "recorded": null,
+      "scoped": [],
+      "own": null,
+      "corpus": {
+        "status": "none",
+        "reason": null,
+        "lines": [],
+        "notes": [
+          {
+            "claim": "controls.shareRadius",
+            "status": "split",
+            "text": "Fields and buttons share a corner radius: yes on 2 of 3 measured systems (2 kits); no on 1 (1 product system). All page types pooled, 1440 wide."
+          }
+        ]
+      },
+      "floor": null,
+      "options": [
+        {
+          "basis": "engine-default",
+          "values": [
+            2,
+            3,
+            4
+          ],
+          "from": "brand recipe enterprise-workbench: control 3px, inset 2px, surface 4px",
+          "source": "engine-default:recipe.enterprise-workbench (not measured)",
+          "entry": {
+            "kind": "decision",
+            "axis": "radii",
+            "values": [
+              2,
+              3,
+              4
+            ],
+            "statement": "Corners use these radii: 2, 3, 4px. Basis: engine default, not measured (brand recipe enterprise-workbench: control 3px, inset 2px, surface 4px).",
+            "approvedBy": "",
+            "date": "",
+            "source": "engine-default:recipe.enterprise-workbench (not measured)"
+          }
+        }
+      ],
+      "proposed": null
+    },
+    {
+      "axis": "tableRowHeights",
+      "title": "Table row height",
+      "status": "unmeasured",
+      "partial": false,
+      "recorded": null,
+      "scoped": [],
+      "own": null,
+      "corpus": {
+        "status": "none",
+        "reason": null,
+        "lines": [],
+        "notes": []
+      },
+      "floor": null,
+      "options": [
+        {
+          "basis": "engine-default",
+          "values": [
+            40
+          ],
+          "from": "table header cell 40px; body rows have no fixed height",
+          "source": "engine-default:components (not measured)",
+          "entry": {
+            "kind": "decision",
+            "axis": "tableRowHeights",
+            "values": [
+              40
+            ],
+            "statement": "Table rows are 40px tall. Basis: engine default, not measured (table header cell 40px; body rows have no fixed height).",
+            "approvedBy": "",
+            "date": "",
+            "source": "engine-default:components (not measured)"
+          }
+        }
+      ],
+      "proposed": null
+    },
+    {
+      "axis": "spacingBase",
+      "title": "Spacing unit",
+      "status": "unmeasured",
+      "partial": false,
+      "recorded": null,
+      "scoped": [],
+      "own": null,
+      "corpus": {
+        "status": "none",
+        "reason": "no-claim",
+        "lines": [],
+        "notes": []
+      },
+      "floor": null,
+      "options": [
+        {
+          "basis": "engine-default",
+          "values": [
+            4
+          ],
+          "from": "every step of the starting scale in rule CRAFT-spacing-scale is a multiple of 4",
+          "source": "engine-default:rule.CRAFT-spacing-scale (not measured)",
+          "entry": {
+            "kind": "decision",
+            "axis": "spacingBase",
+            "values": [
+              4
+            ],
+            "statement": "Spacing follows a 4px unit. Basis: engine default, not measured (every step of the starting scale in rule CRAFT-spacing-scale is a multiple of 4).",
+            "approvedBy": "",
+            "date": "",
+            "source": "engine-default:rule.CRAFT-spacing-scale (not measured)"
+          }
+        }
+      ],
+      "proposed": null
+    },
+    {
+      "axis": "primariesPerSection",
+      "title": "Primary actions per section",
+      "status": "split",
+      "partial": false,
+      "recorded": null,
+      "scoped": [],
+      "own": null,
+      "corpus": {
+        "status": "split",
+        "reason": null,
+        "lines": [
+          {
+            "claim": "primary.onePerSection",
+            "status": "split",
+            "pageType": "dashboard",
+            "viewport": 1440,
+            "measured": 3,
+            "buckets": [
+              {
+                "value": true,
+                "lineages": 2,
+                "productSystems": 1,
+                "kits": 1
+              },
+              {
+                "value": false,
+                "lineages": 1,
+                "productSystems": 0,
+                "kits": 1
+              }
+            ],
+            "text": "At most one primary action per section: yes on 2 of 3 measured systems (1 product system, 1 kit); no on 1 (1 kit). Dashboard pages, 1440 wide. Under the proposal rule; shown as measured. Other rows: list yes on 2 of 2 · form yes on 4 of 4 · detail yes on 2 of 3 · pooled yes on 3 of 4."
+          }
+        ],
+        "notes": []
+      },
+      "floor": null,
+      "options": [
+        {
+          "basis": "corpus",
+          "values": [
+            1
+          ],
+          "counts": [
+            {
+              "claim": "primary.onePerSection",
+              "label": "at most one primary action per section",
+              "value": true,
+              "lineages": 2,
+              "measured": 3,
+              "productSystems": 1,
+              "kits": 1,
+              "pageType": "dashboard",
+              "viewport": 1440
+            }
+          ],
+          "partial": false,
+          "source": "corpus:2026-11-12#primary.onePerSection@dashboard/1440",
+          "entry": {
+            "kind": "decision",
+            "axis": "primariesPerSection",
+            "values": [
+              1
+            ],
+            "statement": "At most 1 primary action per section. Basis: holds on 2 of 3 measured systems (dashboard pages, corpus run 2026-11-12).",
+            "approvedBy": "",
+            "date": "",
+            "source": "corpus:2026-11-12#primary.onePerSection@dashboard/1440"
+          }
+        }
+      ],
+      "proposed": null
+    }
+  ],
+  "system": {
+    "look": {
+      "recipe": "enterprise-workbench",
+      "height": 36,
+      "values": [
+        24,
+        28,
+        32,
+        36,
+        40,
+        48
+      ]
+    },
+    "heightRow": "H0",
+    "recorded": null,
+    "corners": {
+      "controlRadius": null,
+      "fieldRadius": null
+    },
+    "intro": "What the shipped components draw with brand recipe `enterprise-workbench`, and what this project's ledger records. The brand recipe's values are engine defaults, not measured; counts over measured design systems are under \"Details and counts\".",
+    "rows": [
+      {
+        "key": "controlHeight",
+        "name": "Default height of controls (buttons, inputs, selects, tabs)",
+        "value": "36px; the other shipped sizes are 24, 28, 32, 40, 48px",
+        "from": "the brand recipe, not measured. Not recorded; the entry under \"To take it\" records it."
+      },
+      {
+        "key": "controlRadius",
+        "name": "Corner of buttons and the controls that share it",
+        "value": "3px",
+        "from": "the brand recipe, not measured"
+      },
+      {
+        "key": "fieldRadius",
+        "name": "Corner of inputs, selects, and textareas",
+        "value": "the skin's corner",
+        "from": "the skin, not measured; no brand recipe sets it"
+      },
+      {
+        "key": "insetRadius",
+        "name": "Corner of list rows",
+        "value": "2px",
+        "from": "the brand recipe, not measured"
+      },
+      {
+        "key": "surfaceRadius",
+        "name": "Corner of cards",
+        "value": "4px",
+        "from": "the brand recipe, not measured"
+      },
+      {
+        "key": "surfacePadding",
+        "name": "Padding inside a section card and the other pattern cards",
+        "value": "20px",
+        "from": "the brand recipe, not measured"
+      },
+      {
+        "key": "sectionGap",
+        "name": "Gap between sections",
+        "value": "16px",
+        "from": "the brand recipe, not measured"
+      },
+      {
+        "key": "pageGutter",
+        "name": "Side margin of the page",
+        "value": "24px",
+        "from": "the brand recipe, not measured"
+      }
+    ],
+    "notes": [],
+    "take": {
+      "kind": "entry",
+      "entry": {
+        "kind": "decision",
+        "axis": "controlHeights",
+        "values": [
+          24,
+          28,
+          32,
+          36,
+          40,
+          48
+        ],
+        "statement": "Default controls are 36px tall; at that default the shipped components of this StyleSeed version draw 24, 28, 32, 36, 40, 48px. Basis: engine default of brand recipe enterprise-workbench, not measured.",
+        "approvedBy": "",
+        "date": "",
+        "source": "default-height:36; engine-default:recipe.enterprise-workbench (not measured)"
+      },
+      "id": null,
+      "height": 36,
+      "pinned": false
+    }
+  }
+}

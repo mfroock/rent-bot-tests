@@ -10,9 +10,9 @@
 <div id="shell">
 <nav id="rail" aria-label="Views">
   <button class="rail-btn" data-view="chats" title="Guest chats"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chats</span></button>
-  <button class="rail-btn" data-view="editor" title="Blueprint editor: the bot's scheme"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="15" width="7" height="5" rx="1.5"/><path d="M6.5 9v3.5a2 2 0 0 0 2 2H14"/></svg><span>Editor</span></button>
+  <button class="rail-btn" data-view="editor" data-engineer title="Blueprint editor: the bot's scheme"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="15" width="7" height="5" rx="1.5"/><path d="M6.5 9v3.5a2 2 0 0 0 2 2H14"/></svg><span>Editor</span></button>
   <button class="rail-btn" data-view="owner" title="Owner: apartments"><svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v9H4z"/><path d="M10 20v-5h4v5"/></svg><span>Owner</span></button>
-  <button class="rail-btn" data-view="api" title="API: every method of this app (Swagger), and ask Qwen about it"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg><span>API</span></button>
+  <button class="rail-btn" data-view="api" title="API keys: Avito and RealtyCalendar"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></svg><span>API keys</span></button>
   <button class="rail-btn" data-view="receipts" title="Receipts: recognise a receipt, accuracy test, Swagger"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Receipts</span></button>
   <button class="rail-btn" data-view="passports" title="Passports: recognise a passport, accuracy test, Swagger"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h4"/></svg><span>Passports</span></button>
   <button class="rail-btn" id="railReview" type="button" title="Review: passport and receipt photos to approve or decline"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16h6"/></svg><span>Review</span><span id="reviewCount" class="count" hidden></span></button>
@@ -26,7 +26,7 @@
           <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
         <div id="menu" class="popup" hidden>
-          <button data-act="test"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Test message</button>
+          <button data-act="test" data-engineer><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Test message</button>
           <button data-act="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
         </div>
       </div>
@@ -140,7 +140,7 @@
   <form method="dialog" id="formSettings">
     <h2>Settings</h2>
     <h3>AI assistant</h3>
-    <label>Scheme the AI follows<select id="setScheme"></select></label>
+    <label data-engineer>Scheme the AI follows<select id="setScheme"></select></label>
     <label>When the AI answers<select id="setAiTrigger">
       <option value="manual">Only when I press "AI reply"</option>
       <option value="auto">Automatically, to every guest message</option></select></label>
@@ -189,19 +189,7 @@
     <p class="hint" id="tgStatus"></p>
     <h3>Avito</h3>
     <label class="check"><input id="setAvitoOn" type="checkbox">Read Avito chats and answer guests</label>
-    <div class="who-card" id="avitoKeys">
-      <div class="who-top"><b>Avito keys</b><span id="avitoKeysState" class="hint"></span></div>
-      <p class="hint">Avito → Profile → Integrations → API access. Empty field = keep the saved value. Saved to <code id="avitoKeysFile">operator_chat\.env</code>.</p>
-      <div class="time-row">
-        <label>Client ID<input id="keyAvitoId" type="text" autocomplete="off" spellcheck="false"></label>
-        <label>Client secret<input id="keyAvitoSecret" type="password" autocomplete="new-password"></label>
-        <label>User ID (optional)<input id="keyAvitoUser" type="text" autocomplete="off" spellcheck="false"></label>
-        <label>Read chats every (seconds, 3–600)<input id="keyAvitoPoll" type="number" min="3" max="600" step="1" placeholder="10"></label>
-      </div>
-      <div class="lookup-row"><button type="button" id="btnAvitoKeysSave" class="text-btn">Save keys</button>
-        <button type="button" id="btnAvitoReload" class="primary">Reload Avito</button></div>
-      <p class="hint" id="avitoKeysMsg"></p>
-    </div>
+    <p class="hint">Avito keys (Client ID, Client secret) are entered in the <a href="#api" data-goto-api>API keys tab</a> on the left.</p>
     <div class="time-row">
       <label>Check-in from<input id="setCheckIn" type="time"></label>
       <label>Check-out until<input id="setCheckOut" type="time"></label>
@@ -244,20 +232,7 @@
       <label>Token (X-Token, optional)<input id="setRcToken" type="password" autocomplete="off"></label>
       <label>Re-check after (minutes)<input id="setRcAge" type="number" min="0" max="1440" step="1"></label>
     </div>
-    <div class="who-card" id="rcKeys">
-      <div class="who-top"><b>RealtyCalendar login</b><span id="rcKeysState" class="hint"></span></div>
-      <p class="hint">Your realtycalendar.ru login. Empty field = keep the saved value. Saved to <code id="rcKeysFile">rc-bot\.env</code>.</p>
-      <div class="time-row">
-        <label>Login (email or phone)<input id="keyRcLogin" type="text" autocomplete="off" spellcheck="false"></label>
-        <label>Password<input id="keyRcPassword" type="password" autocomplete="new-password"></label>
-        <label>Service token (optional)<input id="keyRcToken" type="password" autocomplete="new-password"></label>
-      </div>
-      <div class="lookup-row"><button type="button" id="btnRcKeysSave" class="text-btn">Save login</button>
-        <button type="button" id="btnRcTest" class="text-btn" title="Logs in to realtycalendar.ru now with the saved login (up to 2 minutes)">Test login</button>
-        <button type="button" id="btnRcReload" class="primary">Reload RealtyCalendar</button></div>
-      <p class="hint">Order: type the login → Save login → Reload RealtyCalendar → Test login.</p>
-      <p class="hint" id="rcKeysMsg"></p>
-    </div>
+    <p class="hint">The RealtyCalendar login and password are entered in the <a href="#api" data-goto-api>API keys tab</a> on the left.</p>
     <p class="hint">start.bat starts the service by itself; alone: <code>python rc_debt.py --serve</code> in rc-bot. The AI is told the debt; a scheme with live data <code>debt</code> can use <code>{debt}</code> in texts and guards such as <code>debt &gt; 0</code>.</p>
     <p class="hint" id="rcStatus"></p>
     <h3>WhatsApp (Cloud API)</h3>
@@ -299,6 +274,7 @@
   <div id="revBody" class="rev-body"></div>
 </dialog>
 
+<script src="/ui/engineer.js"></script>
 <script src="/ui/app.js"></script>
 <script src="/ui/shell.js"></script>
 <script src="/ui/review.js"></script>

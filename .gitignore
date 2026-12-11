@@ -48,3 +48,6 @@ zas_before.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# --- stage chat test output ---
+stage_test_reports/
