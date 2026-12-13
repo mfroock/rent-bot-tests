@@ -174,7 +174,9 @@ Start (Windows, Python 3.10+)
     Lines from the debt service start with [debt]. Ctrl+C or closing the window stops everything.
     Options: python start.py --no-debt (without the debt service), --no-browser, --port 18090.
     Without rc-bot\venv the debt service is not started; the program says why and the rest works.
-  Ollama with your Qwen model must be running for the AI; without it the bot answers alone.
+  The AI: start.bat starts Ollama by itself and loads your model (OLLAMA_MODEL in operator_chat\.env); its lines start
+    with [ai]. Needed once: install Ollama and download the model (ollama pull <model>). Without it the bot answers
+    alone. Off: start.bat --no-ai
 
   The old way still works (three windows):
   1. rc-bot:   venv\Scripts\python rc_debt.py --serve

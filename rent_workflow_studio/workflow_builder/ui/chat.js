@@ -11,6 +11,7 @@
   let image = null;
   let busy = false;
   let factsOpen = false;
+  let liveOpen = false;
 
   function pref(key, value) {
     try {
@@ -91,7 +92,10 @@
       box.append(path);
     }
     if ((position.variables || []).length) {
-      const liveBox = h('div', { id: 'emuLive' }, [h('div', { class: 'cap', title: 'Data the bot knows without asking the guest. Change a value to test another variation.' }, ['Live conditions'])]);
+      const liveBox = h('details', { id: 'emuLive' }, [h('summary', { class: 'cap', title: 'Data the bot knows without asking the guest. Change a value to test another variation.' },
+        ['Live conditions (' + position.variables.length + ')'])]);
+      liveBox.open = liveOpen;
+      liveBox.addEventListener('toggle', () => { liveOpen = liveBox.open; });
       position.variables.forEach((v) => {
         let control;
         const apply = (val) => { session.data = session.data || {}; session.data[v.id] = val; refresh(); };
@@ -235,8 +239,16 @@
       const bad = t.refused || t.rule_ambiguous || (t.ai && t.ai.verdict === 'error') || (t.silent && !t.to);
       if (text) add('note', text, bad ? 'bad' : (t.to ? 'ok' : ''));
       if (data.ai_error) add('note', data.ai_error, 'bad');
+      const n = names();
+      const from = t.from || (position && position.state) || '';
+      const context = { by: t.reply_by === 'ai' ? 'ai' : 'bot', scheme: E.getScheme().name || '', state: from, state_name: n.state[from] || from,
+        guest: body.message || (body.event ? '[step] ' + (n.event[body.event] || body.event) : (body.image ? '[photo]' : '')) };
       (data.messages && data.messages.length ? data.messages : (data.reply ? [data.reply] : []))
-        .forEach((m) => add('assistant', m, t.reply_by === 'ai' ? 'ai' : ''));
+        .forEach((m) => {
+          add('assistant', m, t.reply_by === 'ai' ? 'ai' : '');
+          window.AnswerNotes.attach($('emuLog'), Object.assign({ answer: m }, context));
+        });
+      $('emuLog').scrollTop = $('emuLog').scrollHeight;
     } catch (err) {
       wait.remove();
       add('note', err.message, 'bad');

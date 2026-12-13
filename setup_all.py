@@ -38,6 +38,7 @@ PARTS = ("settings", "tesseract", "debt", "receipts", "passports", "checks")
 
 # what --from copies from an older version: (path, is a folder)
 CARRY = [("operator_chat/.env", False), ("operator_chat/config.json", False), ("operator_chat/data", True),
+         ("rent_workflow_studio/schemes/notes", True),
          ("rc-bot/.env", False), ("settings.bat", False),
          ("receipt_analyzer/test_receipts", True), ("receipt_analyzer/ground_truth.json", False),
          ("receipt_analyzer/eval_history.json", False),

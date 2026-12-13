@@ -89,6 +89,8 @@ class Inbox:
                 return exc.code, json.loads(exc.read().decode("utf-8") or "null")
             except ValueError:
                 return exc.code, None
+        except (urllib.error.URLError, OSError):         # not running / refused / timed out: callers see "not 200"
+            return 0, None
 
 
 def get_json(url: str, timeout: float = 5):

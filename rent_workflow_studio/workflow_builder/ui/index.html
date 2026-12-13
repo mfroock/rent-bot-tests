@@ -70,8 +70,12 @@
   #main { flex: 1; display: flex; min-height: 0; }
   #canvas { flex: 1; min-width: 0; display: block; user-select: none; cursor: grab; }
   #panel { width: 360px; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--panel-line); padding: 10px 12px; }
-  #emulator { width: 340px; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--panel-line); min-height: 0; }
+  #emulator { flex: none; width: 340px; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--panel-line); min-height: 0; }
   #emulator.hidden { display: none; }
+  /* the messages always keep room: the phase details and the Simulate buttons scroll instead of pushing them out */
+  #emuHead, #emuOpts, #emuInput { flex: none; }
+  #emuState { flex: 0 1 auto; min-height: 0; max-height: 34%; overflow-y: auto; }
+  #emuEvents { flex: 0 1 auto; min-height: 0; max-height: 24%; overflow-y: auto; }
   #emuHead { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--panel-line); }
   #emuHead h3 { margin: 0; flex: 1; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
   #emuState { padding: 8px 10px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--panel-line); }
@@ -92,7 +96,7 @@
   #emuFacts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
   .chip { font-size: 11px; padding: 1px 7px; border-radius: var(--r-small); border: 1px solid var(--control-line); cursor: pointer; color: var(--muted); background: transparent; }
   .chip.on { color: var(--ok); border-color: var(--ok); }
-  #emuLog { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  #emuLog { flex: 1 0 140px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
   .msg { max-width: 88%; padding: 6px 10px; border-radius: var(--r-control); white-space: pre-wrap; overflow-wrap: anywhere; }
   .msg.user { align-self: flex-end; background: var(--accent); color: var(--on-fill); }
   .msg.assistant { align-self: flex-start; background: var(--hover); border: 1px solid var(--panel-line); }
@@ -100,6 +104,20 @@
   .note { align-self: center; font-size: 11px; color: var(--muted); text-align: center; white-space: pre-wrap; }
   .note.bad { color: var(--bad); }
   .note.ok { color: var(--ok); }
+  .answer-note { align-self: flex-start; max-width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: -2px; }
+  .answer-note:has(.note-form) { align-self: stretch; align-items: stretch; }
+  .answer-note .chip { min-height: 24px; }
+  .note-saved { padding: 5px 9px; border-left: 3px solid var(--info); background: var(--hover); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* while a note is written, the log gets the room of the phase details and the Simulate buttons */
+  #emulator:has(#emuLog .note-form) :is(#emuState, #emuEvents) { display: none; }
+  .note-form { padding: 8px; border: 1px solid var(--control-line); border-radius: var(--r-control); background: var(--panel); }
+  .note-form label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  #dlgNotes { width: min(720px, calc(100vw - 24px)); max-height: 86vh; padding: 14px 16px; border: 1px solid var(--control-line); border-radius: var(--r-control); background: var(--panel); color: var(--text); }
+  #dlgNotes::backdrop { background: rgb(0 0 0 / .45); }
+  #dlgNotes header { display: flex; align-items: center; gap: 6px; position: sticky; top: -14px; padding: 8px 0; background: var(--panel); }
+  #dlgNotes h2 { flex: 1; margin: 0; font-size: 16px; }
+  .note-item { padding: 10px 0; border-top: 1px solid var(--panel-line); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .note-item .note-saved { margin-top: 5px; }
   #emuEvents { padding: 6px 10px; border-top: 1px solid var(--panel-line); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12px; color: var(--muted); }
   #emuEvents button { font-size: 12px; padding: 2px 8px; }
   #emuInput { padding: 8px 10px; border-top: 1px solid var(--panel-line); }
@@ -127,6 +145,7 @@
   .var-row2 { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 4px 0; }
   .var-row2.two { grid-template-columns: 1fr 1fr; }
   #emuLive { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--panel-line); }
+  #emuLive summary { cursor: pointer; }
   #emuLive .cap { text-transform: uppercase; letter-spacing: .08em; font-size: 10px; color: var(--accent); }
   .opt-row input { padding: 2px 6px; font-size: 12px; }
   .chip.live { border-style: dashed; cursor: default; }
@@ -188,6 +207,15 @@
   .edge.hl-out .edge-line { stroke: var(--accent); }
   .edge.hl .edge-label { fill: var(--text); font-weight: 600; }
   #btnLines.on { border-color: var(--accent); color: var(--accent); }
+  @media (max-width: 1000px) { #panel { width: 260px; } #emulator { width: 300px; } }
+  @media (max-width: 760px) {      /* phones and narrow windows: the chat under the graph, the inspector hidden */
+    #main { flex-direction: column; }
+    #panel { display: none; }
+    #canvas { flex: 1 1 0; min-height: 0; width: 100%; }
+    #emulator, body.chatmode #emulator { flex: 2 1 0; width: 100%; max-width: none; border-left: 0; border-top: 1px solid var(--panel-line); }
+    #bar { flex-wrap: nowrap; overflow-x: auto; }
+    #bar > * { flex: none; }
+  }
   #ghost { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; display: none; pointer-events: none; }
 </style>
 </head>
@@ -244,6 +272,7 @@
     <div id="emuHead">
       <h3>Chat with the bot</h3>
       <span id="emuEngine" class="badge" title="Engine that runs the chat turns"></span>
+      <button id="btnNotes" title="All your notes about the answers">Notes</button>
       <button id="emuRestart" title="Start the conversation again from the initial state">Restart</button>
     </div>
     <div id="emuOpts">
@@ -279,8 +308,14 @@
     <section id="problems"></section>
   </aside>
 </div>
+<dialog id="dlgNotes" aria-labelledby="notesTitle">
+  <header><h2 id="notesTitle">Notes about the answers</h2>
+    <button id="notesDownload">Download (.txt)</button><button id="notesClose">Close</button></header>
+  <div id="notesList"></div>
+</dialog>
 <script src="ui/model.js"></script>
 <script src="ui/app.js"></script>
+<script src="ui/notes.js"></script>
 <script src="ui/chat.js"></script>
 </body>
 </html>
