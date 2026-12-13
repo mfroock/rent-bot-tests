@@ -19,7 +19,10 @@ from pathlib import Path
 DAY = 86400
 CHECK_EVERY = 3600
 DELETED = "[фото удалено]"
-NAME_RE = re.compile(r"^/media/([0-9a-f]{32}\.(?:jpg|png|webp|gif))$")
+MAX_FILE = 25_000_000                 # bytes; messengers give bots at most about 20 MB
+FILE_EXT = ("pdf", "heic", "heif", "doc", "docx", "xls", "xlsx", "txt", "rtf", "odt", "zip", "mp4", "mov", "webm", "ogg",
+            "oga", "opus", "mp3", "m4a", "bin")
+NAME_RE = re.compile(r"^/media/([0-9a-f]{32}\.(?:jpg|png|webp|gif|" + "|".join(FILE_EXT) + r"))$")
 
 
 class GuestPhotos:
@@ -34,14 +37,18 @@ class GuestPhotos:
 
     def _rows(self, chat_id: int | None = None) -> list[dict]:
         store = self.engine.store
-        sql = "SELECT id, chat_id, text, image, at FROM messages WHERE sender = 'client' AND image != ''"
+        """Every stored photo and file: "image" is its address, "col" the column it is in."""
+        sql = ("SELECT * FROM (SELECT id, chat_id, text, image, at, 'image' AS col, '' AS name FROM messages "
+               "WHERE sender = 'client' AND image != '' UNION ALL SELECT id, chat_id, text, file, at, 'file', file_name "
+               "FROM messages WHERE sender = 'client' AND file != '') WHERE 1")
         args: tuple = ()
         if chat_id is not None:
             sql += " AND chat_id = ?"
             args = (chat_id,)
         with store.lock:
             rows = store.db.execute(sql + " ORDER BY at", args).fetchall()
-        return [{"id": r[0], "chat_id": r[1], "text": r[2], "image": r[3], "at": r[4]} for r in rows]
+        return [{"id": r[0], "chat_id": r[1], "text": r[2], "image": r[3], "at": r[4], "col": r[5],
+                 "name": r[6]} for r in rows]
 
     def _file(self, image: str) -> Path | None:
         m = NAME_RE.match(image or "")
@@ -50,7 +57,7 @@ class GuestPhotos:
     def _held(self) -> set[int]:
         """Chats with an open owner review: their photos are kept until it is decided."""
         try:
-            return {r["chat_id"] for r in self.engine.reviews._load()}
+            return {r["chat_id"] for r in self.engine.reviews._load() if r.get("kind") != "file"}
         except Exception:  # noqa: BLE001
             return set()
 
@@ -68,6 +75,7 @@ class GuestPhotos:
                 c = chats[r["chat_id"]] = {"chat_id": r["chat_id"], "title": chat.get("title") or f"Chat {r['chat_id']}",
                                            "channel": chat.get("channel", ""), "held": r["chat_id"] in held, "photos": []}
             c["photos"].append({"message_id": r["id"], "url": r["image"], "at": r["at"], "text": (r["text"] or "")[:200],
+                                "name": r["name"],
                                 "delete_at": r["at"] + days * DAY if days else None})
         out = sorted(chats.values(), key=lambda c: -max(p["at"] for p in c["photos"]))
         return {"delete_after_days": days, "guests": out}
@@ -110,10 +118,12 @@ class GuestPhotos:
                 except OSError as exc:
                     print(f"photos: could not delete {f}: {exc!r}", file=sys.stderr)
                     continue
+                gone = f"[файл удалён: {r['name']}]" if r["col"] == "file" else DELETED
                 with store.lock:
-                    store.db.execute("UPDATE messages SET image = '', text = CASE WHEN text = '' THEN ? "
-                                     "ELSE text || ' ' || ? END WHERE id = ? AND image = ?",
-                                     (DELETED, DELETED, r["id"], r["image"]))
+                    col = "file" if r["col"] == "file" else "image"
+                    store.db.execute(f"UPDATE messages SET {col} = '', file_name = '', text = CASE WHEN text = '' THEN ? "
+                                     f"ELSE text || ' ' || ? END WHERE id = ? AND {col} = ?",
+                                     (gone, gone, r["id"], r["image"]))
                     store.db.commit()
                 deleted += 1
             deleted += self._orphans(cutoff, referenced)
@@ -145,6 +155,6 @@ class GuestPhotos:
 
     def _held_photos(self) -> list[list[dict]]:
         try:
-            return [self.engine.reviews._photos(r) for r in self.engine.reviews._load()]
+            return [self.engine.reviews._photos(r) for r in self.engine.reviews._load() if r.get("kind") != "file"]
         except Exception:  # noqa: BLE001
             return []

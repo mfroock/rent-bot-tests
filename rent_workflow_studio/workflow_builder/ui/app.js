@@ -1012,6 +1012,33 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
+  // the bot's answers as a text file: download, edit in Notepad, load back (server side: answers_file.py)
+  $('btnAnswers').addEventListener('click', async () => {
+    try {
+      const d = await api('answers/export', { method: 'POST', body: JSON.stringify({ scheme }) });
+      const url = URL.createObjectURL(new Blob(['\ufeff' + d.text.replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' }));
+      const a = h('a', { href: url, download: 'answers_' + (currentFile || M.slug(scheme.name)) + '.txt' }, []);
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) { alert('Could not make the answers file:\n' + err.message); }
+  });
+  $('btnLoadAnswers').addEventListener('click', () => $('answersInput').click());
+  $('answersInput').addEventListener('change', async (ev) => {
+    const file = ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    try {
+      const d = await api('answers/import', { method: 'POST', body: JSON.stringify({ scheme, text: await file.text() }) });
+      if (d.changed.length) {
+        mutate((s) => { Object.keys(s).forEach((k) => { delete s[k]; }); Object.assign(s, d.scheme); });
+        if (window.Emulator) window.Emulator.restart();
+      }
+      alert((d.changed.length ? 'Changed answers: ' + d.changed.length + '. Check them, then press Save (Undo takes them back).'
+        : 'No changed answers in this file.') + (d.problems.length ? '\n\n' + d.problems.join('\n') : ''));
+    } catch (err) { alert('The answers were not loaded:\n' + err.message); }
+  });
   $('btnUpload').addEventListener('click', () => $('fileInput').click());
   $('fileInput').addEventListener('change', (ev) => {
     const file = ev.target.files[0];

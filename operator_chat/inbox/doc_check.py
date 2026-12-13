@@ -62,12 +62,17 @@ class CheckError(Exception):
     """The checker could not be asked (not started, models not loaded, timeout)."""
 
 
+def _mime(path: Path) -> str:
+    ext = path.suffix.lstrip(".").lower()
+    return "application/pdf" if ext == "pdf" else f"image/{ext.replace('jpg', 'jpeg') or 'jpeg'}"
+
+
 def recognize(kind: str, path: Path, timeout: float = TIMEOUT) -> dict:
     """One photo -> the checker's JSON answer. CheckError when the checker cannot answer."""
     svc = SERVICES[kind]
     boundary = uuid.uuid4().hex
     body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{path.name}\"\r\n"
-            f"Content-Type: image/{path.suffix.lstrip('.').replace('jpg', 'jpeg') or 'jpeg'}\r\n\r\n").encode() \
+            f"Content-Type: {_mime(path)}\r\n\r\n").encode() \
         + path.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
     req = urllib.request.Request(svc["url"].rstrip("/") + svc["path"], data=body, method="POST",
                                  headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})

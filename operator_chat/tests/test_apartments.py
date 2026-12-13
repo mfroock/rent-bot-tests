@@ -264,7 +264,7 @@ class EngineApartmentTests(Base):
         text = self.engine.scheme({"listing": {"item_id": 4123456789, "address": "x"}})["ai_instructions"]
         for part in ("Общие инструкции владельца", "Всегда обращайся на «вы»", "Квартира гостя: Студия на Ленина",
                      "Как добраться: От метро Сокол", "Парковка: Во дворе", "Правила дома: Не курить",
-                     "Заметки для ИИ: Есть детская кроватка", "после проверки паспорта", "сначала нужно прислать паспорт",
+                     "Заметки для ИИ: Есть детская кроватка", "когда паспорт проверен и гость написал, что он на месте", "сначала паспорт",
                      "Не придумывай"):
             self.assertIn(part, text)
         self.assertNotIn("AFTER-", text)
@@ -302,7 +302,12 @@ class EngineApartmentTests(Base):
         session["facts"] = {**(session.get("facts") or {}), "passport_present": True}
         self.store.save_session(chat["id"], session)
         self.guest("Какой пароль от Wi-Fi?")
-        self.assertEqual(seen, [False, True])
+        self.assertEqual(seen, [False, False])                       # v13: the passport alone is not enough
+        session = self.store.session(chat["id"])
+        session["facts"] = {**(session.get("facts") or {}), "arrival_confirmed": True}
+        self.store.save_session(chat["id"], session)
+        self.guest("Какой пароль от Wi-Fi?")
+        self.assertEqual(seen, [False, False, True])
 
     def test_live_data_only_for_declared_ids(self):
         ctx = {"listing": {"item_id": 4123456789}}

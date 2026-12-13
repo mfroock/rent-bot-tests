@@ -18,6 +18,8 @@ POST /chat                 body {"scheme": ..., "session"?, "message"?, "image"?
 GET  /notes                 {"notes": [...]}   the owner's notes about the bot's answers (answer_notes.py)
 POST /notes                 {"answer", "better"?, "comment"?, ...} adds one; with "id" it changes that note's texts
 POST /notes/delete          {"id"}
+POST /answers/export        {"scheme"} -> {"text"}   the bot's texts as a file to edit by hand (answers_file.py)
+POST /answers/import        {"scheme", "text"} -> {"scheme", "changed", "problems"}   nothing is saved
 POST /ai/restart           unload the models, restart Ollama, load OLLAMA_MODEL and VISION_MODEL again
 
 There is no authentication. Run it on localhost or a trusted network.
@@ -32,7 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import answer_notes, chat
+from . import answer_notes, answers_file, chat
 from .generator import Completer, GenerationError, generate, modify
 from .langgraph_adapter import build_graph, langgraph_available, send
 from .llm import LLMConfig, LLMError
@@ -263,7 +265,7 @@ def make_handler(client: Completer, out_dir: Path, max_repairs: int, vision_clie
             if cross_site(self.headers):
                 return self._send(403, {"error": "request from another website refused"})
             if self.path not in ("/generate", "/modify", "/validate", "/chat", "/scenarios", "/chattest", "/ai/restart",
-                                 "/notes", "/notes/delete"):
+                                 "/notes", "/notes/delete", "/answers/export", "/answers/import"):
                 return self._send(404, {"error": "not found"})
             if self.path == "/ai/restart":
                 return self._send(*restart_models(client, vision_client))
@@ -280,6 +282,19 @@ def make_handler(client: Completer, out_dir: Path, max_repairs: int, vision_clie
                     return self._send(400, {"error": str(exc)})
                 except OSError as exc:
                     return self._send(500, {"error": f"could not write the notes: {exc}"})
+            if self.path in ("/answers/export", "/answers/import"):
+                scheme, text = body.get("scheme"), body.get("text")
+                if not isinstance(scheme, dict) or not validate(scheme).ok:
+                    return self._send(422, {"error": "fix the scheme errors first"})
+                if self.path == "/answers/export":
+                    return self._send(200, {"text": answers_file.export(scheme)})
+                if not isinstance(text, str):
+                    return self._send(400, {"error": "'text' must be the text of the answers file"})
+                try:
+                    scheme, report = answers_file.apply(scheme, text)
+                except ValueError as exc:
+                    return self._send(400, {"error": str(exc)})
+                return self._send(200, {"scheme": scheme, **report})
             if self.path == "/validate":
                 res = validate(body.get("scheme"))
                 return self._send(200, {"ok": res.ok, "errors": res.errors, "warnings": res.warnings})

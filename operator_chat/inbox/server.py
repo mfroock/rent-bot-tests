@@ -95,6 +95,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from . import connectors, keys
 from .config import MASK
 from .engineer import EngineerGate
+from .photos import NAME_RE as MEDIA_NAME_RE
 from .connectors import CHANNELS
 
 UI_DIR = Path(__file__).parent / "ui"
@@ -106,7 +107,7 @@ UI_FILES["engineer.js"] = "text/javascript; charset=utf-8"    # engineer mode: C
 PAGE_RE = re.compile(r"^/(?:booking(?:/.*)?|str/order/seller/\d+/?)$")
 MAX_BODY = 15_000_000
 CHAT_RE = re.compile(r"^/api/chats/(\d+)/(messages|read|mode|send|resolve|restart|context|avito-raw|ai|debt|steps|event)$")
-MEDIA_RE = re.compile(r"^/media/([0-9a-f]{32}\.(?:jpg|png|webp|gif))$")
+MEDIA_RE = MEDIA_NAME_RE                                         # photos and files from guests (photos.py)
 BOOKING_RE = re.compile(r"^/(?:api/avito/booking|profile/messenger/channel)/(.+)$")
 CHANNEL_RE = re.compile(r"^/webhook/([a-z0-9_]{2,32})$")
 # ---------- owner page: apartments and instructions ----------
@@ -416,6 +417,9 @@ def make_handler(engine, poller=None, avito_poller=None):
                 f = engine.media_dir / m.group(1)
                 if not f.is_file():
                     return self._send(404, {"error": "not found"})
+                if f.suffix not in (".jpg", ".png", ".webp", ".gif"):    # a guest's file is only downloaded, never opened here
+                    return self._raw(200, f.read_bytes(), "application/octet-stream",
+                                     headers={"Content-Disposition": f'attachment; filename="{f.name}"'})
                 return self._raw(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "image/jpeg", cache=True)
             if path == "/api/events":
                 return self._events()
@@ -941,6 +945,8 @@ def make_handler(engine, poller=None, avito_poller=None):
                 r = next((x for x in engine.reviews.list() if x["id"] == item), None)
                 if not r:
                     return self._send(404, {"error": "this review is not open any more"})
+                if r["kind"] == "file":
+                    return self._send(400, {"error": "only passports and receipts are checked"})
                 started = engine.doc_check.after_turn(r["chat_id"], force=True)
                 return self._send(200 if started else 409, {"started": started} if started else
                                   {"error": "no photo to check, or a check is already running"})

@@ -53,6 +53,23 @@ ADMIN_INSTRUCTION = (
     "The guest never sees the [ADMIN: ...] part."
 )
 ADMIN_RE = re.compile(r"\[\s*ADMIN\s*:?\s*([^\]]*)\]", re.IGNORECASE)
+ARRIVED = "arrival_confirmed"              # the scheme's fact: the guest wrote «я на месте»
+
+
+def _document(msg: dict) -> str | None:
+    """The name of a downloaded PDF of this message: the bot treats it like a photo (a receipt, a scan)."""
+    return msg["file_name"] if (msg.get("file") or "").endswith(".pdf") else None
+
+
+def _unreadable(msg: dict) -> str | None:
+    """What the bot is told about any other file sent without words."""
+    return f"[file: {msg['file_name']}]" if msg.get("file_name") and not _document(msg) else None
+
+
+def has_arrival(scheme: dict) -> bool:
+    return any(g.get("id") == ARRIVED for g in scheme.get("guards") or [])
+
+
 IMAGE_EXT = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
 
 
@@ -105,11 +122,15 @@ class Engine:
     # ---------- helpers ----------
     def scheme(self, context: dict | None = None, passport: bool = False) -> dict:
         """The scheme with the owner's instructions, the call-the-manager rule and this chat's booking details.
-        passport: the guest's passport is accepted (session fact passport_present): the apartment's "after passport"
+        passport: the passport is accepted AND the guest is on site (secrets_allowed): the apartment's "after passport"
         instructions (check-in, Wi-Fi, codes) are told to the AI only then."""
         cfg = self.config.get()
         path = self.config.scheme_dir() / (cfg["scheme"] + ".json")
         scheme = load_scheme(path)
+        if has_arrival(scheme):                # older schemes do not mark them: never in the AI's "known data" too early
+            for v in scheme.get("variables") or []:
+                if v.get("id") in apt_mod.AFTER_FIELDS:
+                    v.setdefault("private_until", ARRIVED)
         extra = [ADMIN_INSTRUCTION, self.my_rules_text(), av.context_text(context), rc.context_text(context),
                  self.apartment_text(context, passport)]
         text = "\n".join(x for x in [(scheme.get("ai_instructions") or "").strip(), *extra] if x)
@@ -164,7 +185,23 @@ class Engine:
     def passport_accepted(self, session: dict | None, event: str | None = None) -> bool:
         """True when the chat's session has the fact passport_present, or the step taken now (event) sets it, so the
         bot's texts of that step can already say {wifi} or {codes}."""
-        if ((session or {}).get("facts") or {}).get("passport_present") is True:
+        return self._fact(session, event, "passport_present")
+
+    def secrets_allowed(self, session: dict | None, event: str | None = None) -> bool:
+        """The AI may know the codes, Wi-Fi and check-in instructions: the passport is accepted and the guest is on
+        site (a scheme without the fact arrival_confirmed: the passport is enough)."""
+        if not self.passport_accepted(session, event):
+            return False
+        try:
+            if not has_arrival(self.load_base_scheme()):
+                return True
+        except (SchemeError, OSError, ValueError):
+            return False
+        return self._fact(session, event, ARRIVED)
+
+    def _fact(self, session: dict | None, event: str | None, fact: str) -> bool:
+        """The session has the fact, or the step taken now (event) sets it."""
+        if ((session or {}).get("facts") or {}).get(fact) is True:
             return True
         if not event:
             return False
@@ -176,7 +213,7 @@ class Engine:
         facts = (session or {}).get("facts") or dict(scheme.get("initial_facts") or {})
         return any(t.get("from") == state and t.get("event") == event
                    and (not t.get("guard") or facts.get(t["guard"]) is True)     # only an arrow that can be taken now
-                   and (t.get("set_facts") or {}).get("passport_present") is True for t in scheme.get("transitions") or [])
+                   and (t.get("set_facts") or {}).get(fact) is True for t in scheme.get("transitions") or [])
 
     def apartment_text(self, context: dict | None, passport: bool = False) -> str:
         """The owner's general instructions and this chat's apartment, for Qwen (never the private notes)."""
@@ -369,6 +406,20 @@ class Engine:
         (self.media_dir / name).write_bytes(base64.b64decode(b64, validate=True))   # bad base64: ValueError
         return "/media/" + name
 
+    def save_file(self, file: dict | None) -> tuple[str, str]:
+        """{"name", "data": bytes or None} -> (/media/<file> or '', the name to show). Too big or not downloaded: only
+        the name is kept, so the owner still sees that something was sent."""
+        if not file:
+            return "", ""
+        name = re.sub(r"[\x00-\x1f\x7f/\\\\]+", "_", str(file.get("name") or "file")).strip()[-120:] or "file"
+        raw = file.get("data")
+        if not raw or len(raw) > photos_mod.MAX_FILE:
+            return "", name
+        ext = Path(name).suffix.lower().lstrip(".")
+        stored = uuid.uuid4().hex + "." + (ext if ext in photos_mod.FILE_EXT else "bin")
+        (self.media_dir / stored).write_bytes(raw)
+        return "/media/" + stored, name
+
     def _publish_message(self, msg: dict) -> None:
         self.bus.publish("message", {"message": msg, "chat": self.chat_view(msg["chat_id"])})
 
@@ -499,22 +550,30 @@ class Engine:
 
     # ---------- incoming ----------
     def incoming(self, channel: str, external_id: str, title: str, text: str = "", image: str | None = None,
-                 username: str = "") -> dict:
+                 username: str = "", file: dict | None = None) -> dict:
+        """file: something that is not a picture, {"name", "data": bytes or None (it could not be downloaded)}."""
         path = self.save_image(image)                  # first: a broken image must not leave an empty chat
+        file_path, file_name = self.save_file(file)
         chat = self.store.upsert_chat(channel, str(external_id), title, username)
-        msg = self.store.add_message(chat["id"], "client", text or "", path)
+        msg = self.store.add_message(chat["id"], "client", text or "", path, file=file_path, file_name=file_name)
+        if path or file_name:
+            self.reviews.file_arrived(chat["id"], msg["id"])      # every photo and file goes to the Review window
         self._publish_message(msg)
         chat = self.store.chat(chat["id"])
         if chat["mode"] == "manager":
             self._consume(chat["id"], msg["id"])
-            self.notify(chat["id"], "client", f"{chat['title']}: {(text or 'Photo')[:120]}", mark_chat=False)
-            self._remember(chat["id"], "user", (text or "") + (" [photo attached]" if image else ""))
+            self.notify(chat["id"], "client", f"{chat['title']}: {(text or file_name or 'Photo')[:120]}", mark_chat=False)
+            self._remember(chat["id"], "user", (text or "") + (" [photo attached]" if image else "")
+                           + (f" [file attached: {file_name}]" if file_name else ""))
+            self.reviews.files_ready(chat["id"], notify=False)
             return msg
         if self.manual():                      # the operator decides when the AI answers ("AI reply")
-            self.notify(chat["id"], "client", f"{chat['title']}: {(text or 'Photo')[:120]}", mark_chat=False)
+            self.notify(chat["id"], "client", f"{chat['title']}: {(text or file_name or 'Photo')[:120]}", mark_chat=False)
+            self.reviews.files_ready(chat["id"], notify=False)
             return msg
         self._consume(chat["id"], msg["id"])
-        self._enqueue(chat["id"], {"message": text or None, "image": image, "msg_id": msg["id"]})
+        self._enqueue(chat["id"], {"message": text or _unreadable(msg), "image": image, "msg_id": msg["id"],
+                                   "attachment": _document(msg)})
         return msg
 
     def invoke_ai(self, chat_id: int) -> dict:
@@ -528,12 +587,14 @@ class Engine:
         if not new:
             raise ValueError("there are no new guest messages for the AI to answer")
         self._consume(chat_id, new[-1]["id"])
-        text = "\n".join(m["text"] for m in new if m["text"].strip())
+        docs = [m for m in new if _document(m)]
+        text = "\n".join(m["text"] or _unreadable(m) or "" for m in new if m["text"].strip() or _unreadable(m))
         photos = [m["image"] for m in new if m["image"]]
         image = self.load_image(photos[-1]) if photos else None
         if len(photos) > 1:
             text = (text + f"\n[{len(photos)} photos sent, the last one is attached]").strip()
-        self._enqueue(chat_id, {"message": text or None, "image": image, "msg_id": new[0]["id"]})
+        self._enqueue(chat_id, {"message": text or None, "image": image, "msg_id": new[0]["id"],
+                                "attachment": _document(docs[-1]) if docs else None})
         view = self.chat_view(chat_id)
         self.bus.publish("chat", {"chat": view})
         return view
@@ -560,15 +621,18 @@ class Engine:
         while True:
             with self._qlock:
                 q = self._queues.get(chat_id)
-                if not q:
+                job = q.pop(0) if q else None
+                if job is None:
                     self._queues.pop(chat_id, None)
-                    return
-                job = q.pop(0)
+            if job is None:
+                self.reviews.files_ready(chat_id)           # photos and files no review step of the scheme has taken
+                return
             try:
                 by = job.get("by")
                 if by == "timer" and (self.store.chat(chat_id) or {}).get("mode") == "manager":
                     continue                    # the manager took over after the timer fired: the guest gets nothing
-                self.answer(chat_id, job.get("message"), job.get("image"), job.get("event"), msg_id=job.get("msg_id"))
+                self.answer(chat_id, job.get("message"), job.get("image"), job.get("event"), msg_id=job.get("msg_id"),
+                            attachment=job.get("attachment"))
                 self.doc_check.after_turn(chat_id)          # a passport/receipt review with an unchecked photo: read it
             except Exception as exc:  # never let one bad turn kill the worker
                 self.notify(chat_id, "error", f"The assistant failed on this message: {exc}")
@@ -590,7 +654,7 @@ class Engine:
 
     # ---------- one AI turn ----------
     def answer(self, chat_id: int, message: str | None, image: str | None, event: str | None = None,
-               msg_id: int | None = None) -> None:
+               msg_id: int | None = None, attachment: str | None = None) -> None:
         """One turn: a guest message (message/image), or a step of the scheme the operator or a timer takes (event)."""
         cfg = self.config.get()
         ai = None if cfg["ai_mode"] == "off" else cfg["ai_mode"]
@@ -598,7 +662,7 @@ class Engine:
         context = av.apply_rules((self.store.chat(chat_id) or {}).get("context"), self.avito_times())
         passport = self.passport_accepted(self.store.session(chat_id), event)   # "after passport" instructions
         try:
-            scheme = self.scheme(context, passport)
+            scheme = self.scheme(context, self.secrets_allowed(self.store.session(chat_id), event))
         except (SchemeError, OSError, ValueError) as exc:
             self.notify(chat_id, "error", f"The scheme '{cfg['scheme']}' cannot be loaded, nobody answers this guest: {exc}")
             return
@@ -613,20 +677,21 @@ class Engine:
                 session["data"] = {**(session.get("data") or {}), **data}
             try:
                 out = wf_chat.run_turn(scheme, session, message=message, image=image, event=event, ai=ai,
-                                       client=self.client, vision_client=self.vision_client, data=data)
+                                       client=self.client, vision_client=self.vision_client, data=data, attachment=attachment)
             except WorkflowError as exc:
                 if event:
                     self.notify(chat_id, "error", f"The step '{event}' could not be taken: {exc}")
                     return
                 # the scheme changed under this chat: start its scenario again
                 out = wf_chat.run_turn(scheme, None, message=message, image=image, ai=ai, client=self.client,
-                                       vision_client=self.vision_client, data=data)
+                                       vision_client=self.vision_client, data=data, attachment=attachment)
                 before = None
                 self.note(chat_id, "The scenario was restarted because the scheme changed")
         except LLMError as exc:
             # Qwen is not reachable: the scheme's bot answers alone, so the guest still gets the fixed texts
             try:
-                out = wf_chat.run_turn(scheme, session, message=message, image=image, event=event, ai=None, data=data)
+                out = wf_chat.run_turn(scheme, session, message=message, image=image, event=event, ai=None, data=data,
+                                       attachment=attachment)
             except WorkflowError:
                 self.notify(chat_id, "error", f"Qwen is not answering, the guest got no reply: {exc}")
                 return
@@ -638,7 +703,7 @@ class Engine:
         chat = self.store.chat(chat_id)
         trace = out.get("trace") or {}
         if not event:
-            self._log_turn(chat_id, msg_id, message, image, scheme, session if before else None, data, out)
+            self._log_turn(chat_id, msg_id, message, image or attachment, scheme, session if before else None, data, out)
         reasons, messages = [], []
         for m in out.get("messages") or []:
             clean, reason = split_admin(m)
@@ -648,11 +713,16 @@ class Engine:
                 messages.append(clean)
         if messages:
             reasons += self._empty_fields(scheme, data, trace)
+            if self._codes_too_early(scheme, out.get("session"), data, messages):
+                messages = []                                  # the last check, whoever wrote the text
+                reasons.append("a reply with the door codes was NOT sent: the guest has not written that they are on "
+                               "site. Check the scheme, or answer the guest yourself")
         if chat["mode"] == "manager" and not event:            # the manager took over while Qwen was thinking:
             if messages:                                       # keep the phase and the manager's lines as they are
                 self.note(chat_id, "AI draft, not sent because the manager took over:\n" + "\n\n".join(messages))
-            if message or image:                               # the AI still learns what the guest wrote
-                self._remember(chat_id, "user", (message or "") + (" [photo attached]" if image else ""))
+            if message or image or attachment:                 # the AI still learns what the guest wrote
+                self._remember(chat_id, "user", (message or "") + (" [photo attached]" if image else "")
+                               + (f" [file attached: {attachment}]" if attachment else ""))
             return
         if out.get("session"):
             for h in out["session"].get("history", []):       # the guest never saw [ADMIN: ...]
@@ -675,7 +745,7 @@ class Engine:
 
         by = "ai" if trace.get("reply_by") == "ai" else "bot"
         fallback = bool(messages) and not event and not trace.get("says") and not trace.get("to") and by == "bot"
-        if fallback and image and self.doc_check.will_check(chat_id):
+        if fallback and (image or attachment) and self.doc_check.will_check(chat_id):
             # a passport/receipt photo: the checker answers in a few seconds, not "sorry, I did not understand"
             self.note(chat_id, "Photo sent to the automatic check (the bot's 'did not understand' reply was not sent)")
             messages, fallback = [], False
@@ -698,6 +768,14 @@ class Engine:
         if reasons:
             self.notify(chat_id, "help", "; ".join(dict.fromkeys(reasons)))
         self.bus.publish("chat", {"chat": self.chat_view(chat_id)})
+
+    @staticmethod
+    def _codes_too_early(scheme: dict, session: dict | None, data: dict, messages: list[str]) -> bool:
+        """A reply contains the apartment's codes although the guest is not on site yet."""
+        if not has_arrival(scheme) or ((session or {}).get("facts") or {}).get(ARRIVED) is True:
+            return False
+        codes = " ".join(str(data.get("codes") or "").split()).lower()
+        return len(codes) >= 3 and any(codes in " ".join(m.split()).lower() for m in messages)
 
     @staticmethod
     def _empty_fields(scheme: dict, data: dict, trace: dict) -> list[str]:

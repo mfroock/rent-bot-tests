@@ -276,7 +276,7 @@
       ]),
       h('div', { class: 'ow-group after' }, [
         h('h3', {}, ['After passport']),
-        h('p', { class: 'hint' }, ['Added only once the guest\'s passport is accepted (the scheme\'s fact "passport_present").']),
+        h('p', { class: 'hint' }, ['Added only once the guest\'s passport is accepted and the guest wrote that they are on site («я на месте»).']),
         h('label', {}, [h('b', {}, ['Instructions after the passport']), after]),
       ]),
       h('div', { class: 'ow-btns' }, [msg, save]),
@@ -420,7 +420,7 @@
       ]),
       h('div', { class: 'ow-group after' }, [
         h('h3', {}, ['After passport']),
-        h('p', { class: 'hint' }, ['Told only once the guest\'s passport is accepted. Before that the AI says the guest gets them after sending the passport.']),
+        h('p', { class: 'hint' }, ['Told only once the guest\'s passport is accepted and the guest wrote «я на месте». Before that the AI says when the guest gets them.']),
         field('Check-in instructions', 'Keys or lockbox, floor, door, what to do on arrival and departure.', f.checkin),
         field('Wi-Fi', 'Network and password.', f.wifi),
         field('Secret codes', 'Door, lockbox, key safe, intercom.', f.codes),

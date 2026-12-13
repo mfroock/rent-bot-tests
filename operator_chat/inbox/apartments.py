@@ -200,8 +200,9 @@ def brief(apartment: dict | None) -> dict | None:
     return {"id": apartment["id"], "name": apartment["name"]} if apartment else None
 
 
-BEFORE_PASSPORT = ("Инструкции по заселению, Wi-Fi и коды доступа гость получит после проверки паспорта; сейчас их не "
-                   "сообщай и не придумывай. Если гость просит, объясни, что сначала нужно прислать паспорт. Менеджера "
+BEFORE_PASSPORT = ("Инструкции по заселению, Wi-Fi и коды доступа гость получит, когда паспорт проверен и гость написал, "
+                   "что он на месте; сейчас их не сообщай и не придумывай. Если гость просит, объясни это (нет паспорта — "
+                   "сначала паспорт; паспорт проверен — написать «я на месте», когда приедет). Менеджера "
                    "зови ([ADMIN: ...]), только если гость настаивает или что-то не так.")
 _LABELS = {"intercom": "Код домофона", "floor": "Этаж", "flat_number": "Номер квартиры",
            "capacity": "Сколько гостей можно (максимум)", "amenities": "Удобства в квартире",
@@ -212,7 +213,7 @@ _LABELS = {"intercom": "Код домофона", "floor": "Этаж", "flat_num
 
 def prompt_text(apartment: dict | None, general: str = "", general_after: str = "", passport: bool = False) -> str:
     """What the AI is told: the owner's general instructions and the guest's apartment. Before the passport is
-    accepted only the "before" fields; after it (passport=True) everything. Never the private notes."""
+    accepted and the guest is on site only the "before" fields; then (passport=True) everything. Never the private notes."""
     parts = []
     general, general_after = (general or "").strip(), (general_after or "").strip()
     if general:
@@ -230,7 +231,7 @@ def prompt_text(apartment: dict | None, general: str = "", general_after: str = 
             after = [f"{_LABELS[k]}: {(apartment.get(k) or '').strip()}" for k in AFTER_FIELDS
                      if (apartment.get(k) or "").strip()]
             if after:
-                lines.append("Паспорт гостя проверен, теперь можно сообщать и это:")
+                lines.append("Паспорт гостя проверен и гость на месте, теперь можно сообщать и это:")
                 lines.extend(after)
         else:
             lines.append(BEFORE_PASSPORT)

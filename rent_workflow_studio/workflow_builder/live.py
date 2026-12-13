@@ -144,9 +144,12 @@ def apply(scheme: dict, session: dict) -> None:
         session.setdefault("facts", {})[g["id"]] = evaluate(g["when"], session["data"])
 
 
-def describe(scheme: dict, data: dict) -> str:
-    """One line for prompts and reports: 'Number of nights = 1; Day of arrival = Friday'."""
-    return "; ".join(f"{v.get('name') or v['id']} = {option_label(v, data.get(v['id']))}" for v in variables(scheme))
+def describe(scheme: dict, data: dict, facts: dict | None = None) -> str:
+    """One line for prompts and reports: 'Number of nights = 1; Day of arrival = Friday'.
+    facts (the AI prompts give them): a variable with "private_until": <fact>, e.g. the door codes, is left out until
+    that fact is true, so that the AI cannot tell what it does not know."""
+    return "; ".join(f"{v.get('name') or v['id']} = {option_label(v, data.get(v['id']))}" for v in variables(scheme)
+                     if facts is None or not v.get("private_until") or facts.get(v["private_until"]) is True)
 
 
 def fill(text: str, scheme: dict, data: dict) -> str:
