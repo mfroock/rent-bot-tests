@@ -655,6 +655,8 @@
     return h('div', { class: 'msg ' + (out ? 'out' : 'in') + (m.status === 'failed' ? ' failed' : ''), 'data-id': m.id }, [
       out ? h('span', { class: 'who ' + m.sender }, [WHO[m.sender] || m.sender]) : null,
       m.image ? h('img', { src: m.image, alt: 'Photo from the guest', loading: 'lazy', onclick: () => window.open(m.image, '_blank') }) : null,
+      m.file_name && !m.image ? (m.file ? h('a', { class: 'msg-file', href: m.file, download: m.file_name }, ['📎 ' + m.file_name])
+        : h('span', { class: 'msg-file', title: 'It could not be downloaded: open it in the messenger' }, ['📎 ' + m.file_name + ' (not downloaded)'])) : null,
       m.text ? document.createTextNode(m.text) : null,
       meta,
     ]);

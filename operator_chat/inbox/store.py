@@ -64,7 +64,10 @@ CREATE INDEX IF NOT EXISTS turns_at ON turns(at);
 """
 
 CHAT_FIELDS = "id, channel, external_id, title, username, mode, needs_admin, admin_reason, unread, last_text, last_at, context"
-MIGRATIONS = ["ALTER TABLE chats ADD COLUMN context TEXT"]   # listing and booking details (JSON), e.g. from Avito
+MIGRATIONS = ["ALTER TABLE chats ADD COLUMN context TEXT",   # listing and booking details (JSON), e.g. from Avito
+              # a file from the guest that is not a picture: /media/<file> ('' = could not be downloaded) and its name
+              "ALTER TABLE messages ADD COLUMN file TEXT NOT NULL DEFAULT ''",
+              "ALTER TABLE messages ADD COLUMN file_name TEXT NOT NULL DEFAULT ''"]
 
 
 class Bus:
@@ -185,12 +188,13 @@ class Store:
 
     # ---------- messages ----------
     def add_message(self, chat_id: int, sender: str, text: str = "", image: str = "", status: str = "sent",
-                    error: str = "") -> dict:
+                    error: str = "", file: str = "", file_name: str = "") -> dict:
         now = time.time()
         with self.lock:
-            cur = self.db.execute("INSERT INTO messages(chat_id, sender, text, image, at, status, error) VALUES (?,?,?,?,?,?,?)",
-                                  (chat_id, sender, text, image, now, status, error))
-            preview = text or ("Photo" if image else "")
+            cur = self.db.execute("INSERT INTO messages(chat_id, sender, text, image, at, status, error, file, file_name) "
+                                  "VALUES (?,?,?,?,?,?,?,?,?)",
+                                  (chat_id, sender, text, image, now, status, error, file, file_name))
+            preview = text or ("Photo" if image else file_name)
             if sender != "note":
                 extra = ", unread=unread+1" if sender == "client" else ""
                 self.db.execute(f"UPDATE chats SET last_text=?, last_at=?{extra} WHERE id=?", (preview[:200], now, chat_id))

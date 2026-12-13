@@ -736,7 +736,8 @@ class AvitoPoller(threading.Thread):
                     self.engine.note(local["id"], "Avito: " + text)
                     self.refresh(local["id"])      # a system message is usually about the booking: reload it
             elif text or image:
-                self.engine.incoming("avito", chat_id, title, text, image, username=listing.get("title", "")[:60])
+                self.engine.incoming("avito", chat_id, title, text, image, username=listing.get("title", "")[:60],
+                                     file=self.missing_file(m, text, image))
                 count += 1
             created = m.get("created") or seen
             seen_ids = (seen_ids if created == seen else set()) | {str(m.get("id"))}
@@ -745,6 +746,17 @@ class AvitoPoller(threading.Thread):
             store.set_meta(seen_key + ":ids", json.dumps(sorted(seen_ids)))
         self.client.mark_read(chat_id)
         return count
+
+    @staticmethod
+    def missing_file(m: dict, text: str, image: str | None) -> dict | None:
+        """Avito gives the bot pictures only. For anything else (and a picture that failed) the Review window says that
+        the guest sent something to be opened in Avito."""
+        kind = str(m.get("type") or "")
+        if image:
+            return None
+        if kind in ("file", "document", "voice", "video", "audio"):
+            return {"name": kind, "data": None}
+        return {"name": "photo", "data": None} if kind == "image" or "[photo could not be downloaded]" in text else None
 
     def content(self, m: dict) -> tuple[str, str | None]:
         c = m.get("content") or {}

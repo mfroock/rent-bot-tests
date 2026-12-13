@@ -118,7 +118,7 @@ def _live_text(scheme: dict, session: dict) -> str:
     """Live conditions for the AI prompts: the booking data and the conditions that are true now."""
     out = ""
     if live.variables(scheme):
-        out += f"Known data about this booking (the customer did not write it): {live.describe(scheme, session.get('data') or {})}\n"
+        out += f"Known data about this booking (the customer did not write it): {live.describe(scheme, session.get('data') or {}, session.get('facts') or {})}\n"
     true_now = [g.get("description") or g["id"] for g in scheme.get("guards", []) if (session.get("facts") or {}).get(g["id"]) is True]
     if true_now:
         out += "Conditions that are true now: " + "; ".join(true_now) + "\n"
@@ -331,6 +331,8 @@ def _review(turn: dict, scheme: dict, bot_event: str | None, allowed: list[dict]
         f"The bot's choice: {bot_event if bot_event else 'null (no rule matched)'}"
     )
     image = turn.get("image")
+    if turn.get("attachment"):
+        text += f"\n\nThe customer attached a document you cannot open: {turn['attachment']}"
     if image:
         text += "\n\nThe customer attached the image below. Look at it when you decide (for example: is it a passport or a payment receipt?)."
         content: Any = [{"type": "text", "text": text}, {"type": "image_url", "image_url": {"url": image}}]
@@ -353,7 +355,7 @@ def _review(turn: dict, scheme: dict, bot_event: str | None, allowed: list[dict]
 def decide_step(turn: dict, scheme: dict, client: Completer | None = None, vision_client: Completer | None = None) -> dict:
     """Customer message -> turn["event"]. Rules first; with ai=True the supervisor checks the result."""
     session, trace = turn["session"], turn["trace"]
-    bot_event, ambiguous = match_events(scheme, session, turn.get("message"), bool(turn.get("image")))
+    bot_event, ambiguous = match_events(scheme, session, turn.get("message"), bool(turn.get("image") or turn.get("attachment")))
     trace["rule"] = bot_event
     if ambiguous:
         trace["rule_ambiguous"] = ambiguous
@@ -513,8 +515,9 @@ def ai_mode(ai: Any) -> str | None:
 
 
 def prepare_turn(scheme: dict, session: dict | None, message: str | None, image: str | None, event: str | None,
-                 ai: bool | str = False, data: dict | None = None) -> dict:
+                 ai: bool | str = False, data: dict | None = None, attachment: str | None = None) -> dict:
     """Build the turn dict and record the incoming message or event in the history.
+    attachment: the name of a document (PDF) sent instead of a photo; the [photo] rules accept it too.
     data: live data for a NEW session (an existing session keeps its own session["data"])."""
     session = copy.deepcopy(session) if session else new_session(scheme, data=data)
     session.setdefault("facts", {})
@@ -531,25 +534,26 @@ def prepare_turn(scheme: dict, session: dict | None, message: str | None, image:
             raise WorkflowError(f"unknown event '{event}'")
         name = _by_id(scheme["events"])[event].get("name") or event
         session["history"].append({"role": "event", "content": name})
-        message = image = None
-    elif message or image:
-        session["history"].append({"role": "user", "content": ((message or "") + (" [photo attached]" if image else "")).strip()})
+        message = image = attachment = None
+    elif message or image or attachment:
+        session["history"].append({"role": "user", "content": ((message or "") + (" [photo attached]" if image else "")
+                                                               + (f" [file attached: {attachment}]" if attachment else "")).strip()})
     session["history"] = session["history"][-MAX_HISTORY:]
     return {"session": session, "message": message, "image": image, "event": event or None, "ai": ai_mode(ai),
-            "trace": {}, "reply": None, "messages": []}
+            "attachment": attachment, "trace": {}, "reply": None, "messages": []}
 
 
 def run_turn(scheme: dict, session: dict | None = None, *, message: str | None = None, image: str | None = None,
              event: str | None = None, ai: bool | str = False, client: Completer | None = None,
-             vision_client: Completer | None = None, data: dict | None = None) -> dict:
+             vision_client: Completer | None = None, data: dict | None = None, attachment: str | None = None) -> dict:
     """One turn without LangGraph. Give a customer `message` (and optional `image` data URL), or an `event` id for
     something that is not a customer message (staff, system, timer). ai="help" calls the AI only when the bot is
     stuck, ai="check" (or True) also lets it check every message; both need `client`.
     Returns {"session", "reply", "messages", "trace"}."""
     if ai_mode(ai) and client is None:
         raise WorkflowError("the AI supervisor is on but no model client was given")
-    turn = prepare_turn(scheme, session, message, image, event, ai, data)
-    if not turn["event"] and (turn["message"] or turn["image"]):
+    turn = prepare_turn(scheme, session, message, image, event, ai, data, attachment)
+    if not turn["event"] and (turn["message"] or turn["image"] or turn["attachment"]):
         decide_step(turn, scheme, client, vision_client)
     transition_step(turn, scheme)
     respond_step(turn, scheme, client)

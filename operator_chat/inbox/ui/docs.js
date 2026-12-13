@@ -78,7 +78,8 @@
           h('b', {}, [g.title]), ' ', h('span', { class: 'hint' }, [g.photos.length + ' photo(s)' + (g.held ? ' · kept until the review is decided' : '')]),
           h('button', { type: 'button', class: 'text-btn', onclick: () => download(g) }, ['Download .zip'])]),
         h('div', { class: 'docs-photos' }, g.photos.map((p) => h('figure', {}, [
-          h('a', { href: p.url, target: '_blank', rel: 'noopener' }, [h('img', { src: p.url, alt: 'guest photo', loading: 'lazy' })]),
+          p.name ? h('a', { href: p.url, download: p.name }, ['📎 ' + p.name])
+            : h('a', { href: p.url, target: '_blank', rel: 'noopener' }, [h('img', { src: p.url, alt: 'guest photo', loading: 'lazy' })]),
           h('figcaption', {}, [fmt(p.at) + (p.delete_at && !g.held ? ' · ' + left(p.delete_at) : '')])]))),
       ])) : [h('p', { class: 'hint' }, ['No guest photos are stored now.'])]));
       bk.replaceChildren(

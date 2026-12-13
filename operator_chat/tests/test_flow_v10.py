@@ -59,7 +59,8 @@ class FlowV10Tests(CheckBase):
         f = self.fake(receipt(3000))
         self.photo_in(cid)
         self.assertEqual(f.kinds, ["receipt"])
-        self.assertEqual(self.engine.reviews.list(), [])             # approved by itself
+        [r] = self.engine.reviews.list()                             # approved by itself: only left to look at
+        self.assertEqual((r["kind"], len(r["photos"])), ("file", 2))
         new = "\n".join(self.bot_texts(cid)[before:])
         self.assertIn("можно заселяться", new)
         self.assertIn("вопрос", new)
@@ -73,7 +74,7 @@ class FlowV10Tests(CheckBase):
         self.fake(receipt(3000))
         self.photo_in(cid)
         self.assertEqual(self.state(cid), CHECK)
-        [r] = self.engine.reviews.list()
+        [r] = [x for x in self.engine.reviews.list() if x["kind"] != "file"]
         self.assertEqual(r["kind"], "receipt")
         self.assertIn("less than the debt", r["check"]["text"])
         self.assertNotIn("можно заселяться", "\n".join(self.bot_texts(cid)[before:]))
@@ -88,7 +89,7 @@ class FlowV10Tests(CheckBase):
         before = len(self.bot_texts(cid))
         self.fake(receipt(3000))
         self.photo_in(cid)
-        [r] = self.engine.reviews.list()
+        [r] = [x for x in self.engine.reviews.list() if x["kind"] != "file"]
         out = self.engine.reviews.decide(r["id"], False)
         self.assertFalse(out["approved"])
         self.engine.wait_idle()

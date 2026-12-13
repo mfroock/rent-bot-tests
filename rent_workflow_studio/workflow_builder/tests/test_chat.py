@@ -737,12 +737,12 @@ class SchemeV11Tests(unittest.TestCase):
 
 
 class SchemeV12Tests(unittest.TestCase):
-    """VERSION 12 (schemes/zaselenie.json): the owner's rules, no emoji, address line; routing as in v11."""
+    """VERSION 12 (schemes/zaselenie_v12.json, replaced by v13: test_scheme_v13.py): the owner's rules, no emoji, address line; routing as in v11."""
 
     SCHEMES = Path(__file__).resolve().parents[2] / "schemes"
 
     def setUp(self):
-        self.scheme = json.loads(self.SCHEMES.joinpath("zaselenie.json").read_text(encoding="utf-8"))
+        self.scheme = json.loads(self.SCHEMES.joinpath("zaselenie_v12.json").read_text(encoding="utf-8"))
         self.v11 = json.loads(self.SCHEMES.joinpath("zaselenie_v11.json").read_text(encoding="utf-8"))
 
     def guest_texts(self):
@@ -754,9 +754,8 @@ class SchemeV12Tests(unittest.TestCase):
                 yield t["id"], t["say"]
         yield "fallback", self.scheme["fallback_message"]
 
-    def test_validates_and_same_file_as_v12(self):
+    def test_validates(self):
         self.assertTrue(validate(self.scheme).ok)
-        self.assertEqual(self.scheme, json.loads(self.SCHEMES.joinpath("zaselenie_v12.json").read_text("utf-8")))
 
     def test_owner_rules_in_ai_instructions(self):
         ai = self.scheme["ai_instructions"]

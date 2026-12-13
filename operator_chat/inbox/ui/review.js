@@ -100,7 +100,7 @@
     const r = reviews[index];
     if (!r) {
       return body.replaceChildren(h('div', { class: 'rev-empty' }, [
-        h('p', {}, ['Nothing to review. When a guest sends a passport or a receipt, it appears here.']),
+        h('p', {}, ['Nothing to review. Every photo and file a guest sends appears here.']),
         message ? h('p', { class: 'error' }, [message]) : null]));
     }
     const photos = r.photos || [];
@@ -110,14 +110,14 @@
     function pick(i) {
       shown = i;
       const p = photos[i];
-      big.replaceChildren(p
+      big.replaceChildren(p && p.name ? fileCard(p) : p
         ? h('a', { href: p.url, target: '_blank', rel: 'noopener', title: 'Open the photo full size' }, [
           h('img', { src: p.url, alt: r.kind_name + ' photo from ' + r.chat_title })])
         : h('div', { class: 'rev-nophoto' }, ['The guest has not sent a photo yet. Wait for it, or decide from the chat.']));
       thumbs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i));
     }
     photos.forEach((p, i) => thumbs.append(h('button', { type: 'button', title: when(p.at) + (p.earlier ? ' (before this phase)' : ''),
-      onclick: () => pick(i) }, [h('img', { src: p.url, alt: '' })])));
+      onclick: () => pick(i) }, [p.name ? '📎' : h('img', { src: p.url, alt: '' })])));
     pick(0);
     const p0 = photos[shown];
     const note = h('input', { type: 'text', id: 'revNote', maxlength: '500', placeholder: 'Note for the chat (optional, the guest does not see it)', autocomplete: 'off' });
@@ -141,16 +141,17 @@
         [ok, no].forEach((b) => { b.disabled = false; });
       }
     };
+    const isFile = r.kind === 'file';        // no step of the scheme: the owner only looks
     const no = h('button', { type: 'button', class: 'rev-no', onclick: () => decide(false), title: 'Takes the step: ' + r.fail_name }, ['✕ Decline']);
-    const ok = h('button', { type: 'button', class: 'rev-ok', onclick: () => decide(true), title: 'Takes the step: ' + r.pass_name }, ['✓ Approve']);
+    const ok = h('button', { type: 'button', class: 'rev-ok', onclick: () => decide(true), title: isFile ? 'I have seen it' : 'Takes the step: ' + r.pass_name }, [isFile ? '✓ Done' : '✓ Approve']);
     body.replaceChildren(
       h('div', { class: 'rev-main' }, [big, photos.length > 1 ? thumbs : null]),
       h('div', { class: 'rev-side' }, [
-        h('span', { class: 'rev-kind ' + r.kind }, [r.kind === 'receipt' ? 'Receipt' : 'Passport']),
+        h('span', { class: 'rev-kind ' + r.kind }, [r.kind_name]),
         h('h3', {}, [r.chat_title || 'Guest']),
-        h('p', { class: 'hint' }, [(r.channel ? r.channel + ' · ' : '') + 'phase «' + r.phase_name + '» · since ' + when(r.at)]),
+        h('p', { class: 'hint' }, [(r.channel ? r.channel + ' · ' : '') + (isFile ? 'sent ' : 'phase «' + r.phase_name + '» · since ') + when(r.at)]),
         p0 && p0.earlier ? h('p', { class: 'rev-warn' }, ['No new photo since this phase started: these are the earlier ones.']) : null,
-        checkBox(r),
+        isFile ? (r.info ? h('p', { class: 'rev-check ok' }, [r.info]) : null) : checkBox(r),
         r.kind === 'receipt' && r.debt ? h('p', { class: 'rev-debt' }, ['Debt in RealtyCalendar: ', h('b', {}, [r.debt])]) : null,
         r.mode === 'manager' ? h('p', { class: 'hint' }, ['A manager is talking in this chat.']) : null,
         (r.texts || []).length ? h('div', { class: 'rev-texts' }, [h('b', {}, ['Guest wrote']),
@@ -161,10 +162,17 @@
           if (window.inbox) window.inbox.openChat(r.chat_id);
         } }, ['Open the chat']),
         note,
-        h('div', { class: 'rev-btns' }, [no, ok]),
-        h('p', { class: 'hint' }, ['Approve → «' + r.pass_name + '». Decline → «' + r.fail_name + '».']),
+        h('div', { class: 'rev-btns' }, isFile ? [ok] : [no, ok]),
+        h('p', { class: 'hint' }, [isFile ? 'Done takes it off this list. The bot\'s scenario does not change.' : 'Approve → «' + r.pass_name + '». Decline → «' + r.fail_name + '».']),
         err]));
     ok.focus();
+  }
+
+  // a file that is not a picture: its name and a download link
+  function fileCard(p) {
+    return h('div', { class: 'rev-file' }, [h('b', {}, ['📎 ' + p.name]),
+      p.url ? h('a', { href: p.url, download: p.name }, ['Download the file'])
+        : h('span', {}, ['It could not be downloaded here. Open the chat in the messenger to see it.'])]);
   }
 
   // the passport checker's answer: passed / not passed / not done, the fields it read, and "Check again"

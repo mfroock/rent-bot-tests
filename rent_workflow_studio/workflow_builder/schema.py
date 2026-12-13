@@ -30,6 +30,7 @@ Optional fields for the rule-based chat bot (chat.py):
                             data known before the chat starts: exactly one fact of each group is true. The chat shows
                             a selector for each group, and the scenario tester tries every combination.
   "variables"               live data known without asking the customer (hour, day of week, nights); see live.py
+                            "private_until": a guard id; until that fact is true the AI is not told the value
   guard["when"]             expression over the variables, e.g. "nights == 1": the guard becomes a live condition
   "fallback_message"        what the bot says when no rule matches and the AI supervisor is off
   "ai_instructions"         the owner's instructions for the AI supervisor

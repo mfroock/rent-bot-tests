@@ -15,6 +15,8 @@ import time
 import urllib.error
 import urllib.request
 
+from .photos import MAX_FILE
+
 CHANNELS = {
     "telegram": "Telegram", "whatsapp": "WhatsApp", "avito": "Avito", "booking": "Booking.com", "airbnb": "Airbnb",
     "instagram": "Instagram", "vk": "VK", "ostrovok": "Ostrovok", "sutochno": "Sutochno", "website": "Website",
@@ -46,6 +48,11 @@ def _download(url: str, headers: dict | None = None) -> bytes:
     req = urllib.request.Request(url, headers=headers or {})
     with urllib.request.urlopen(req, timeout=60) as resp:
         return resp.read()
+
+
+PICTURES = ("image/jpeg", "image/png", "image/webp", "image/gif")
+TELEGRAM_FILES = {"document": "", "video": ".mp4", "voice": ".ogg", "audio": ".mp3", "video_note": ".mp4"}
+WHATSAPP_FILES = {"document": "", "video": ".mp4", "audio": ".ogg"}
 
 
 def data_url(raw: bytes, mime: str = "image/jpeg") -> str:
@@ -119,7 +126,7 @@ class TelegramPoller(threading.Thread):
         user = msg.get("from") or {}
         title = " ".join(x for x in (user.get("first_name"), user.get("last_name")) if x) or str(chat["id"])
         text = msg.get("text") or msg.get("caption") or ""
-        image = None
+        image = file = None
         if msg.get("photo"):
             try:
                 file_id = msg["photo"][-1]["file_id"]
@@ -128,9 +135,23 @@ class TelegramPoller(threading.Thread):
                 image = data_url(_download(f"https://api.telegram.org/file/bot{self.token}/{path}"))
             except (SendError, KeyError, OSError, urllib.error.URLError):
                 text = (text + " [photo could not be downloaded]").strip()
-        if not text and not image:
-            text = "[unsupported message: sticker, voice or file]"
-        self.engine.incoming("telegram", str(chat["id"]), title, text, image, username=user.get("username") or "")
+                file = {"name": "photo", "data": None}
+        kind = next((k for k in TELEGRAM_FILES if msg.get(k)), None)
+        if kind and not image:
+            info = msg[kind]
+            file = {"name": info.get("file_name") or kind + TELEGRAM_FILES[kind], "data": None}
+            try:
+                if (info.get("file_size") or 0) > MAX_FILE:
+                    raise SendError("too big")
+                got = _json_request(f"https://api.telegram.org/bot{self.token}/getFile", {"file_id": info["file_id"]})
+                file["data"] = _download(f"https://api.telegram.org/file/bot{self.token}/{got['result']['file_path']}")
+            except (SendError, KeyError, OSError, urllib.error.URLError):
+                pass                                     # the Review window says that it could not be downloaded
+            if file["data"] and info.get("mime_type") in PICTURES:      # a photo sent "as a file"
+                image, file = data_url(file["data"], info["mime_type"]), None
+        if not text and not image and not file:
+            text = "[unsupported message: sticker, contact or place]"
+        self.engine.incoming("telegram", str(chat["id"]), title, text, image, username=user.get("username") or "", file=file)
 
 
 # ---------- WhatsApp Cloud API (webhook) ----------
@@ -154,7 +175,7 @@ def whatsapp_incoming(cfg: dict, body: dict, engine) -> int:
                 sender = m.get("from")
                 if not sender:
                     continue
-                text, image = "", None
+                text, image, file = "", None, None
                 if m.get("type") == "text":
                     text = (m.get("text") or {}).get("body", "")
                 elif m.get("type") == "image":
@@ -166,8 +187,24 @@ def whatsapp_incoming(cfg: dict, body: dict, engine) -> int:
                         image = data_url(raw, meta.get("mime_type") or "image/jpeg")
                     except (SendError, KeyError, OSError, urllib.error.URLError):
                         text = (text + " [photo could not be downloaded]").strip()
+                        file = {"name": "photo", "data": None}
+                elif m.get("type") in WHATSAPP_FILES:
+                    info = m.get(m["type"]) or {}
+                    mime = str(info.get("mime_type") or "").split(";")[0]
+                    text = info.get("caption", "")
+                    file = {"name": info.get("filename") or m["type"] + WHATSAPP_FILES[m["type"]], "data": None}
+                    try:
+                        meta = _json_request(f"https://graph.facebook.com/v20.0/{info['id']}",
+                                             headers={"Authorization": f"Bearer {wa_token}"})
+                        if (meta.get("file_size") or 0) > MAX_FILE:
+                            raise SendError("too big")
+                        file["data"] = _download(meta["url"], headers={"Authorization": f"Bearer {wa_token}"})
+                    except (SendError, KeyError, OSError, urllib.error.URLError):
+                        pass
+                    if file["data"] and mime in PICTURES:
+                        image, file = data_url(file["data"], mime), None
                 else:
                     text = f"[unsupported message: {m.get('type')}]"
-                engine.incoming("whatsapp", sender, names.get(sender) or sender, text, image, username="+" + sender)
+                engine.incoming("whatsapp", sender, names.get(sender) or sender, text, image, username="+" + sender, file=file)
                 count += 1
     return count
