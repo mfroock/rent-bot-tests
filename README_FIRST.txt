@@ -24,6 +24,11 @@ SELF-TEST ON YOUR PC: selftest.bat (start the app with start.bat first)
   Report on screen and in selftest_reports\. Other options: --rc-login (log in to RealtyCalendar now),
   --password (owner password, or INBOX_OWNER_PASSWORD in settings.bat), --url (inbox address).
 
+QWEN CHATS WITH ITSELF: qwen_chat.bat (Ollama needed, the app need not run)
+  Qwen plays the guests from qwen_guests.txt (edit it in Notepad: one line = one guest), the bot answers.
+  All chats go into ONE file in qwen_chats\, saved after every chat; Ctrl+C keeps what is done. Nothing is sent to anyone.
+  Options: --chats 30 (the list is repeated)   --guest Анна   --messages 20   --mode check
+
 VERSION 11 «ИНСТРУКЦИЯ ТОЛЬКО КОГДА ГОСТЬ НА МЕСТЕ» (29.11.2026), scheme tools/build_scheme_v11.py
   2+ nights: passport confirmed -> «напишите «я на месте»» -> on site -> instruction with codes -> payment 7 min ->
   receipt check -> «можно заселяться». Paid early: receipt checked, codes still only after «я на месте».

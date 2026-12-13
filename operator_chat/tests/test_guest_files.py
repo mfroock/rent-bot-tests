@@ -1,6 +1,7 @@
 """Every photo and file of a guest goes to the Review window; the codes only when the guest is on site.
 Run from the operator_chat folder:  python -m unittest tests.test_guest_files"""
 import threading
+import time
 import unittest
 import urllib.request
 from unittest import mock
@@ -30,6 +31,10 @@ class FileReviews(ReviewBase):
         self.send(text="вид из окна", image=PNG)
         r, = self.files()
         self.assertEqual((len(r["photos"]), r["photos"][0]["name"]), (1, ""))
+        for _ in range(100):                       # written by the chat's thread just after the last message is answered
+            if "review" in self.kinds():
+                break
+            time.sleep(0.02)
         self.assertIn("review", self.kinds())
         before = self.state(r["chat_id"])
         self.engine.reviews.decide(r["id"], True)
