@@ -15,6 +15,9 @@ POST /scenarios            body {"scheme": ...}   walk through every scenario, r
 POST /chattest             body {"scheme": ..., "rounds"?: 1-10, "typos"?: bool, "seed"?: int}
                            real-sounding guests chat with the bot (guest_phrases.json); failures per phase and the chats
 POST /chat                 body {"scheme": ..., "session"?, "message"?, "image"?, "event"?, "ai"?}   one chat turn
+GET  /notes                 {"notes": [...]}   the owner's notes about the bot's answers (answer_notes.py)
+POST /notes                 {"answer", "better"?, "comment"?, ...} adds one; with "id" it changes that note's texts
+POST /notes/delete          {"id"}
 POST /ai/restart           unload the models, restart Ollama, load OLLAMA_MODEL and VISION_MODEL again
 
 There is no authentication. Run it on localhost or a trusted network.
@@ -29,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import chat
+from . import answer_notes, chat
 from .generator import Completer, GenerationError, generate, modify
 from .langgraph_adapter import build_graph, langgraph_available, send
 from .llm import LLMConfig, LLMError
@@ -41,7 +44,8 @@ MAX_BODY_BYTES = 12_000_000
 UI_DIR = Path(__file__).parent / "ui"
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 UI_FILES = {"index.html": "text/html; charset=utf-8", "app.js": "text/javascript; charset=utf-8",
-            "model.js": "text/javascript; charset=utf-8", "chat.js": "text/javascript; charset=utf-8"}
+            "model.js": "text/javascript; charset=utf-8", "chat.js": "text/javascript; charset=utf-8",
+            "notes.js": "text/javascript; charset=utf-8"}
 NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
@@ -148,6 +152,7 @@ def cross_site(headers) -> bool:
 def make_handler(client: Completer, out_dir: Path, max_repairs: int, vision_client: Completer | None = None,
                  use_langgraph: bool | None = None):
     out_dir = Path(out_dir)
+    notes_file = out_dir / "notes" / "answer_notes.json"
     if use_langgraph is None:
         use_langgraph = langgraph_available()
 
@@ -200,6 +205,11 @@ def make_handler(client: Completer, out_dir: Path, max_repairs: int, vision_clie
             if path.startswith("/ui/") and path[4:] in UI_FILES:
                 f = UI_DIR / path[4:]
                 return self._raw(200, f.read_bytes(), UI_FILES[path[4:]])
+            if path == "/notes":
+                try:
+                    return self._send(200, {"notes": answer_notes.load(notes_file)})
+                except (answer_notes.NoteError, OSError) as exc:
+                    return self._send(500, {"error": str(exc)})
             if path == "/templates":
                 items = [{"name": p.stem, "title": _title(p)} for p in sorted(TEMPLATES_DIR.glob("*.json"))]
                 return self._send(200, {"templates": items})
@@ -252,13 +262,24 @@ def make_handler(client: Completer, out_dir: Path, max_repairs: int, vision_clie
                 return self._send(421, {"error": "unknown host name; open this app at 127.0.0.1 or localhost"})
             if cross_site(self.headers):
                 return self._send(403, {"error": "request from another website refused"})
-            if self.path not in ("/generate", "/modify", "/validate", "/chat", "/scenarios", "/chattest", "/ai/restart"):
+            if self.path not in ("/generate", "/modify", "/validate", "/chat", "/scenarios", "/chattest", "/ai/restart",
+                                 "/notes", "/notes/delete"):
                 return self._send(404, {"error": "not found"})
             if self.path == "/ai/restart":
                 return self._send(*restart_models(client, vision_client))
             body = self._body()
             if body is None:
                 return
+            if self.path in ("/notes", "/notes/delete"):
+                try:
+                    if self.path == "/notes":
+                        return self._send(200, {"note": answer_notes.save(notes_file, body)})
+                    answer_notes.delete(notes_file, body.get("id"))
+                    return self._send(200, {"deleted": True})
+                except answer_notes.NoteError as exc:
+                    return self._send(400, {"error": str(exc)})
+                except OSError as exc:
+                    return self._send(500, {"error": f"could not write the notes: {exc}"})
             if self.path == "/validate":
                 res = validate(body.get("scheme"))
                 return self._send(200, {"ok": res.ok, "errors": res.errors, "warnings": res.warnings})

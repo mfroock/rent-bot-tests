@@ -104,6 +104,80 @@ def restart_process() -> str:
     return "stopped Ollama and started 'ollama serve' again"
 
 
+def start_process() -> str:
+    """Start the local Ollama when it is not running. Returns what was done; raises RuntimeError if it cannot."""
+    if sys.platform == "win32":
+        app = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Ollama", "ollama app.exe")
+        if os.path.isfile(app):
+            _detached_popen([app])
+            return "started the Ollama app"
+    elif sys.platform == "darwin" and os.path.isdir("/Applications/Ollama.app"):
+        subprocess.run(["open", "-a", "Ollama"], capture_output=True)
+        return "started the Ollama app"
+    else:
+        systemctl = shutil.which("systemctl")
+        if systemctl and subprocess.run([systemctl, "--no-ask-password", "start", "ollama"],
+                                        capture_output=True).returncode == 0:
+            return "started the ollama service"
+    exe = shutil.which("ollama")
+    if not exe:
+        raise RuntimeError("Ollama is not installed on this computer (https://ollama.com/download)")
+    _detached_popen([exe, "serve"])
+    return "started 'ollama serve'"
+
+
+def has_model(name: str, installed: list[str]) -> bool:
+    """Ollama calls a model without a tag name:latest."""
+    return (name if ":" in name else name + ":latest") in installed
+
+
+def ensure_ai(base_url: str, models: list[str], say=print, *, wait_seconds: float = 60.0, load_timeout: float = 600.0,
+              starter=start_process) -> bool:
+    """Start Ollama if it is off, then load models[0] (the text model) so that the first answer is fast.
+    Nothing is downloaded: a missing model is only reported. True when the text model is ready."""
+    root = ollama_root(base_url)
+    models = list(dict.fromkeys(m for m in models if m))
+    if _alive(root):
+        say(f"Ollama already runs at {root}")
+    else:
+        host = (urlparse(root).hostname or "").lower()
+        if host not in LOCAL_HOSTS:
+            say(f"Ollama does not answer at {root}; it is on another computer, start it there")
+            return False
+        try:
+            say(starter())
+        except (RuntimeError, OSError) as exc:
+            say(f"not started: {exc}. The bot answers without AI.")
+            return False
+        deadline = time.monotonic() + wait_seconds
+        while not _alive(root):
+            if time.monotonic() > deadline:
+                say(f"Ollama did not answer at {root} within {int(wait_seconds)} s. The bot answers without AI.")
+                return False
+            time.sleep(1)
+    try:
+        installed = [m.get("name") or m.get("model") or "" for m in _call(root + "/api/tags").get("models") or []]
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        say(f"could not read the list of models: {exc}")
+        return False
+    for name in models:
+        if not has_model(name, installed):
+            say(f"model {name} is not downloaded. Run once: ollama pull {name}   (or set another model in operator_chat/.env)")
+    if not models or not has_model(models[0], installed):
+        return False
+    say(f"loading {models[0]} (a big model can take a few minutes)")
+    try:
+        _call(root + "/api/generate", {"model": models[0], "keep_alive": "10m"}, timeout=load_timeout)
+    except urllib.error.HTTPError as exc:
+        say(f"could not load {models[0]}: HTTP {exc.code} {exc.read().decode('utf-8', 'replace')[:200]}")
+        return False
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        say(f"could not load {models[0]}: {exc}")
+        return False
+    say(f"{models[0]} is ready")
+    return True
+
+
 def restart_ai(base_url: str, models: list[str], *, restart: bool = True, wait_seconds: float = 40.0,
                load_timeout: float = 300.0, process_restarter=restart_process) -> dict:
     """Run all steps. Returns {"ok": bool, "steps": [str], "error"?: str}."""

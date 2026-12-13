@@ -1,9 +1,10 @@
-"""Start everything in one window:  python start.py  [--port 18090] [--no-debt] [--no-browser]
+"""Start everything in one window:  python start.py  [--port 18090] [--no-debt] [--no-ai] [--no-browser]
 
   - the blueprint editor's server on http://127.0.0.1:8080 (in this process; if an editor already runs there, it is used)
   - the RealtyCalendar debt service (rc-bot/rc_debt.py --serve, with rc-bot's own venv), its lines start with [debt]
   - the receipt checker (receipt_analyzer/service.py with its own venv) on http://127.0.0.1:8000, lines start with [receipts]
   - the passport checker (passport_analyzer/service.py with its own venv) on http://127.0.0.1:8002, lines [passports]
+  - the local AI: Ollama is started when it is off and the text model is loaded, lines start with [ai]
   - the guest inbox on http://127.0.0.1:18090/ with Chats, Editor, Debt, Owner and Receipts on the left
 
 Ctrl+C (or closing the window) stops all of them. The old way (each folder's run.bat) still works.
@@ -146,6 +147,37 @@ def say(text: str) -> None:
             sys.stdout.flush()
         except Exception:  # noqa: BLE001 - lose the line, keep running
             pass
+
+
+# ---------- the local AI ----------
+AI_KEYS = ("OLLAMA_BASE_URL", "OLLAMA_MODEL", "VISION_MODEL", "OLLAMA_API_KEY", "OLLAMA_TIMEOUT")
+
+
+def load_ai_settings(path: Path = INBOX_DIR / ".env") -> None:
+    """The AI lines of operator_chat/.env into the environment, before the editor makes its AI clients (the inbox reads
+    the whole file later). Values already set in the environment win."""
+    from inbox.avito import env_value
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, eq, value = line.strip().partition("=")
+        if eq and key.strip() in AI_KEYS and env_value(value):
+            os.environ.setdefault(key.strip(), env_value(value))
+
+
+def start_ai() -> threading.Thread:
+    """Start Ollama and load the text model in the background: the app opens at once, the AI joins when it is ready."""
+    def run() -> None:
+        try:
+            from workflow_builder.ai_restart import ensure_ai
+            from workflow_builder.llm import LLMConfig
+            text, vision = LLMConfig.from_env(), LLMConfig.from_env(vision=True)
+            ensure_ai(text.base_url, [text.model, vision.model], say=lambda t: say(f"[ai] {t}"))
+        except Exception as exc:  # noqa: BLE001 - the bot works without the AI
+            say(f"[ai] not started: {exc}. The bot answers without AI.")
+    thread = threading.Thread(target=run, daemon=True, name="ai-start")
+    thread.start()
+    return thread
 
 
 # ---------- the three parts ----------
@@ -365,6 +397,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="start.py", description="Guest inbox, blueprint editor and debt service in one window")
     ap.add_argument("--port", type=int, default=18090, help="the inbox's port (default 18090)")
     ap.add_argument("--no-debt", action="store_true", help="do not start the RealtyCalendar debt service")
+    ap.add_argument("--no-ai", action="store_true", help="do not start Ollama (the local AI)")
     ap.add_argument("--no-browser", action="store_true", help="do not open the browser")
     ap.add_argument("--no-receipts", action="store_true", help="do not start the receipt checker")
     ap.add_argument("--receipts-dir", default=os.environ.get("RECEIPTS_DIR") or str(RECEIPTS_DIR),
@@ -380,7 +413,10 @@ def main(argv: list[str] | None = None) -> int:
     try:                                                # Ctrl+C at any moment still stops the services
         from inbox import keys                         # Settings -> Keys can restart the debt service
         keys.register_restart("realty", lambda: restart_debt(debt))
+        load_ai_settings()
         start_editor()
+        if not args.no_ai:
+            start_ai()
         if not args.no_debt:
             debt["proc"] = start_debt()
         if not args.no_receipts:
