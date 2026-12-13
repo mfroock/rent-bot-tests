@@ -54,3 +54,6 @@ stage_test_reports/
 
 # --- notes written in the editor's chat ---
 rent_workflow_studio/schemes/notes/
+
+# --- Qwen chats with itself ---
+qwen_chats/
