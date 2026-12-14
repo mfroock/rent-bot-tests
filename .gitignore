@@ -61,3 +61,6 @@ qwen_chats/
 
 # --- automatic copies of the scheme made before each change ---
 rent_workflow_studio/schemes/zaselenie_before_*.json
+
+# --- chats of the guest tester ---
+guest_chats/

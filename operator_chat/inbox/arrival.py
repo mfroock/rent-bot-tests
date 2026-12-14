@@ -111,8 +111,8 @@ def limit(scheme: dict, day: dt.date, started: bool, answer: str = "") -> dict:
         out.append(t)
     scheme["transitions"] = out + held
     scheme["events"] = (scheme.get("events") or []) + [{"id": t["event"], "name": t["event"], "source": "system"} for t in held]
-    if answer and not started:                      # it matches the whole message, so it wins over every other step
-        scheme["events"] = scheme["events"] + [{"id": "main_answer", "name": "Ответ на вопрос до дня заезда",
+    if answer and not started:                      # only this step can match the message now
+        scheme["events"] = [{k: v for k, v in e.items() if k != "match"} for e in scheme["events"]] + [{"id": "main_answer", "name": "Ответ на вопрос до дня заезда",
                                                 "source": "customer", "match": ["re:(?s)^.+$"]}]
         scheme["transitions"] = scheme["transitions"] + [
             {"id": f"main_answer_{s}", "from": s, "event": "main_answer", "to": s, "say": answer}
