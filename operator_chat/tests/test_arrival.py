@@ -55,7 +55,7 @@ class ArrivalTests(Base):
     def test_main_questions_have_ready_answers(self):
         cid = self.chat(booked(3))
         for text, want in (("какой код от двери?", "Коды, пароль Wi-Fi и инструкцию пришлём в день заезда."),
-                           ("Во сколько заезд?", "Заезд с 14:00."), ("до скольки выезд", "Выезд до 11:00."),
+                           ("Во сколько заезд?", "Заезд с 14:00."), ("во сколько заезд", "Заезд с 14:00."), ("до скольки выезд", "Выезд до 11:00."),
                            ("можно с собакой?", "С животными, к сожалению, нельзя."),
                            ("мы с ребёнком, можно?", "С детьми можно."), ("какой залог?", "Залог: 3000 ₽."),
                            ("можно заехать пораньше?", "Ранний заезд возможен, если квартира свободна: это уточнит администратор."),
@@ -64,6 +64,8 @@ class ArrivalTests(Base):
         self.assertEqual(self.say(cid, "какой адрес?"), [])             # unknown: the owner is told instead
         self.assertTrue(self.store.chat(cid)["needs_admin"])
         self.assertEqual(arrival.main_answer("хочу отменить, мы с собакой", {}), "")
+        for text in ("Договор заключаете?", "Когда вернёте залог?"):     # not the keys, not the amount
+            self.assertEqual(arrival.main_answer(text, {"deposit_line": "Залог: 3000 ₽."}), "", text)
         self.assertEqual(arrival.main_answer("спасибо, до встречи", {}), "")
 
     def test_cancellation_still_works_before_the_day(self):
