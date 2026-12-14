@@ -315,11 +315,15 @@ class ShellTests(Http):
         self.assertEqual(status, 200)
         self.assertIn(b"inbox_view", out)
         page = self.call("/", raw=True)[2].decode()
-        for part in ('id="rail"', '/ui/shell.js', 'data-view="editor"', 'data-view="owner"', 'data-view="receipts"',
-                     'id="viewReceipts"', 'data-view="passports"', 'id="viewPassports"'):
+        for part in ('id="rail"', '/ui/shell.js', 'data-view="editor"', 'data-view="owner"', 'data-open="settings"',
+                     'data-tab="passports"', 'data-tab="receipts"', 'data-tab="files"', 'data-tab="backups"'):
             self.assertIn(part, page)
-        self.assertIn(b"'/receipts/'", out)
-        self.assertIn(b"'/passports/'", out)
+        self.assertNotIn('data-view="receipts"', page)                     # the checkers are tabs of the Docs window
+        self.assertNotIn('data-view="passports"', page)
+        self.assertIn(b"DOCS_TABS", out)                                   # old #receipts / #passports links open them
+        docs = self.call("/ui/docs.js", raw=True)[2]
+        self.assertIn(b"'/receipts/'", docs)
+        self.assertIn(b"'/passports/'", docs)
         self.assertNotIn('data-view="debt"', page)                         # the Debt view was taken out
 
 

@@ -10,28 +10,20 @@
 <div id="shell">
 <nav id="rail" aria-label="Views">
   <button class="rail-btn" data-view="chats" title="Guest chats"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chats</span></button>
-  <button class="rail-btn" data-view="editor" data-engineer title="Blueprint editor: the bot's scheme"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="15" width="7" height="5" rx="1.5"/><path d="M6.5 9v3.5a2 2 0 0 0 2 2H14"/></svg><span>Editor</span></button>
+  <button class="rail-btn" id="railReview" type="button" aria-haspopup="dialog" title="Review: passport and receipt photos to approve or decline"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16h6"/></svg><span>Review</span><span id="reviewCount" class="count" hidden></span></button>
+  <button class="rail-btn" id="railDocs" type="button" aria-haspopup="dialog" title="Docs: guest photos, passport check, receipt check, backups"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg><span>Docs</span></button>
   <button class="rail-btn" data-view="owner" title="Owner: apartments"><svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v9H4z"/><path d="M10 20v-5h4v5"/></svg><span>Owner</span></button>
+  <span class="rail-gap"></span>
   <button class="rail-btn" data-view="api" title="API keys: Avito and RealtyCalendar"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></svg><span>API keys</span></button>
-  <button class="rail-btn" data-view="receipts" title="Receipts: recognise a receipt, accuracy test, Swagger"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Receipts</span></button>
-  <button class="rail-btn" data-view="passports" title="Passports: recognise a passport, accuracy test, Swagger"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h4"/></svg><span>Passports</span></button>
-  <button class="rail-btn" id="railReview" type="button" title="Review: passport and receipt photos to approve or decline"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16h6"/></svg><span>Review</span><span id="reviewCount" class="count" hidden></span></button>
-  <button class="rail-btn" id="railDocs" type="button" title="Docs: guest photos before they are deleted, and backups"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg><span>Docs</span></button>
+  <button class="rail-btn" data-view="editor" data-engineer title="Blueprint editor: the bot's scheme"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="15" width="7" height="5" rx="1.5"/><path d="M6.5 9v3.5a2 2 0 0 0 2 2H14"/></svg><span>Editor</span></button>
+  <button class="rail-btn" type="button" data-open="settings" aria-haspopup="dialog" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Settings</span></button>
 </nav>
 <div id="app">
   <aside id="sidebar">
     <div class="side-top">
-      <div class="menu-wrap">
-        <button id="btnMenu" class="icon-btn" title="Menu" aria-label="Menu">
-          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
-        <div id="menu" class="popup" hidden>
-          <button data-act="test" data-engineer><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Test message</button>
-          <button data-act="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
-        </div>
-      </div>
       <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
         <input id="search" type="search" placeholder="Search" autocomplete="off"></div>
+      <button class="icon-btn" type="button" data-open="test" data-engineer title="Test message: write as a guest" aria-label="Test message"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v5M9.5 10.5h5"/></svg></button>
       <div class="menu-wrap">
         <button id="btnBell" class="icon-btn" title="Notifications" aria-label="Notifications">
           <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
@@ -49,7 +41,17 @@
   </aside>
 
   <main id="conv" class="empty">
-    <div id="emptyState"><div class="pill">Select a chat to start messaging</div></div>
+    <div id="emptyState">
+      <div class="empty-card">
+        <h2 id="emptyTitle">Select a chat</h2>
+        <p id="emptyText">Pick a guest on the left to read the chat and answer.</p>
+        <div class="empty-btns">
+          <button type="button" class="primary" data-open="test" data-engineer>Test message</button>
+          <button type="button" class="ghost" id="emptyTools" data-open="tools">Show test chats</button>
+          <button type="button" class="ghost" data-goto-view="api">Connect Avito</button>
+        </div>
+      </div>
+    </div>
     <header id="convHead">
       <button id="btnBack" class="icon-btn" aria-label="Back to chats"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div id="headAvatar"></div>
@@ -89,8 +91,6 @@
 <section id="viewEditor" class="view" data-view="editor"></section>
 <section id="viewOwner" class="view" data-view="owner"></section>
 <section id="viewApi" class="view" data-view="api"></section>
-<section id="viewReceipts" class="view" data-view="receipts"></section>
-<section id="viewPassports" class="view" data-view="passports"></section>
 </div>
 
 <div id="toasts" aria-live="polite"></div>
@@ -160,8 +160,12 @@
     <div class="time-row"><label>Administrator works from<input id="setWorkFrom" type="time"></label>
     <label>to (24:00 = midnight)<input id="setWorkTo" type="text" maxlength="5" placeholder="24:00"></label></div>
     <label>Payment method for all bookings (one chat can have its own: the 💳 button in the chat)<input id="setPayMethod" type="text" maxlength="500" placeholder="перевод по СБП на номер +7 900 000-00-00"></label>
+    <label>Payment types to choose from in a chat (one per line)<textarea id="setPayMethods" rows="3" placeholder="Перевод по СБП&#10;Перевод на карту"></textarea></label>
     <label>Deposit by nights (one line per tier: up to nights: amount)<textarea id="setDepositTiers" rows="3" spellcheck="false" placeholder="1: 5000&#10;2: 3000"></textarea></label>
     <p class="hint">"1: 5000" and "2: 3000" = 5000 ₽ for 1 night, 3000 ₽ for 2 nights; longer stays need no deposit. Empty = no deposit at all.</p>
+    <h3>Bookings for a later day</h3>
+    <label class="check"><input id="setArrivalWait" type="checkbox">Until the arrival day only answer questions: no passport, payment, door codes or Wi-Fi</label>
+    <label>On the arrival day start the check-in at (Moscow time)<input id="setArrivalTime" type="time"></label>
     <h3>Messages on the check-out day</h3>
     <label class="check"><input id="setStayOn" type="checkbox">Ask the guest whether they have left, then once ask for a review on Avito</label>
     <div class="time-row"><label>Ask after check-out time (minutes)<input id="setStayMin" type="number" min="0" max="1440" step="1"></label>
@@ -255,12 +259,23 @@
     <h2 id="docsTitle">Docs</h2>
     <button type="button" id="docsClose" class="icon-btn" title="Close" aria-label="Close">✕</button>
   </div>
-  <p id="docsDays" class="hint"></p>
-  <p id="docsError" class="error"></p>
-  <div id="docsList"></div>
-  <h3>Backups</h3>
-  <div id="docsBackups"></div>
-  <button type="button" id="docsBackupNow" class="text-btn">Make a backup now</button>
+  <div id="docsTabs" class="tabs" role="tablist" aria-label="Docs">
+    <button type="button" role="tab" id="docsTabFiles" data-tab="files" aria-controls="docsFiles" aria-selected="true">Guest files</button>
+    <button type="button" role="tab" id="docsTabPassports" data-tab="passports" aria-controls="docsPassports" aria-selected="false" tabindex="-1">Passport check</button>
+    <button type="button" role="tab" id="docsTabReceipts" data-tab="receipts" aria-controls="docsReceipts" aria-selected="false" tabindex="-1">Receipt check</button>
+    <button type="button" role="tab" id="docsTabBackups" data-tab="backups" aria-controls="docsBackupsPanel" aria-selected="false" tabindex="-1">Backups</button>
+  </div>
+  <p id="docsError" class="error" role="alert"></p>
+  <section id="docsFiles" class="docs-panel" role="tabpanel" aria-labelledby="docsTabFiles" tabindex="0">
+    <p id="docsDays" class="hint"></p>
+    <div id="docsList"></div>
+  </section>
+  <section id="docsPassports" class="docs-panel docs-check" role="tabpanel" aria-labelledby="docsTabPassports" tabindex="0" hidden></section>
+  <section id="docsReceipts" class="docs-panel docs-check" role="tabpanel" aria-labelledby="docsTabReceipts" tabindex="0" hidden></section>
+  <section id="docsBackupsPanel" class="docs-panel" role="tabpanel" aria-labelledby="docsTabBackups" tabindex="0" hidden>
+    <div id="docsBackups"></div>
+    <button type="button" id="docsBackupNow" class="ghost">Make a backup now</button>
+  </section>
 </dialog>
 
 <dialog id="dlgReview" class="wide review-dlg" aria-labelledby="revTitle">

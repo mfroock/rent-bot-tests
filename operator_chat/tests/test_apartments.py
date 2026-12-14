@@ -295,7 +295,7 @@ class EngineApartmentTests(Base):
     def test_answer_uses_the_session_fact(self):
         seen = []
         real = self.engine.scheme
-        self.engine.scheme = lambda ctx=None, passport=False: (seen.append(passport), real(ctx, passport))[1]
+        self.engine.scheme = lambda ctx=None, passport=False, public=False: (seen.append(passport), real(ctx, passport, public))[1]
         chat = self.guest("Здравствуйте")
         self.assertEqual(seen, [False])
         session = self.store.session(chat["id"])

@@ -331,13 +331,48 @@ class SchemeV2Tests(unittest.TestCase):
             self.assertEqual(out["session"]["state"], after, free)
 
 
+class SilentFreeTimeTests(unittest.TestCase):
+    """Between the booking and the passport the bot writes nothing by itself: it only answers questions."""
+
+    class Ai:
+        def __init__(self):
+            self.calls = 0
+
+        def complete(self, messages):
+            self.calls += 1
+            return "Да, парковка есть."
+
+    def setUp(self):
+        from workflow_builder.store import load_scheme
+        self.scheme = load_scheme(Path(__file__).resolve().parents[2] / "schemes" / "zaselenie.json")
+
+    def test_silent_until_a_question(self):
+        for free in (1, 0, -1):
+            data, ai = {"nights": 2, "free_cancel": free, "avito_prepaid": 1}, self.Ai()
+            out = run_turn(self.scheme, None, message="забронировал", data=data, ai="help", client=ai)
+            for text in ("ок", "спасибо"):
+                out = run_turn(self.scheme, out["session"], message=text, data=data, ai="help", client=ai)
+            self.assertEqual((out["messages"], out["session"]["state"], ai.calls), ([], "free_time", 0))
+            out = run_turn(self.scheme, out["session"], message="парковка есть?", data=data, ai="help", client=ai)
+            self.assertEqual(out["messages"], ["Да, парковка есть."])
+            out = run_turn(self.scheme, out["session"], message="приеду в 15:00", data=data, ai="help", client=ai)
+            self.assertEqual(out["session"]["state"], "waiting_for_passprot")
+
+    def test_a_question_inside_the_booking_message_is_not_lost(self):
+        data = {"nights": 2, "free_cancel": 1, "avito_prepaid": 1}
+        out = run_turn(self.scheme, None, message="забронировал, а парковка у вас есть?", data=data, ai="help", client=self.Ai())
+        self.assertEqual(out["messages"], ["Да, парковка есть."])
+        out = run_turn(self.scheme, None, message="забронировал, а парковка у вас есть?", data=data)
+        self.assertTrue(out["messages"] or out["trace"].get("silent"))         # without the AI the owner is told
+
+
 class AiDownTests(unittest.TestCase):
     def test_chat_works_when_qwen_is_unreachable(self):
         from workflow_builder.server import chat_turn
         from workflow_builder.store import load_scheme
         scheme = load_scheme(Path(__file__).resolve().parents[2] / "schemes" / "zaselenie.json")
         dead = ChatClient(LLMConfig(base_url="http://127.0.0.1:1/v1", timeout=2))
-        status, out = chat_turn({"scheme": scheme, "message": "бронь готова", "ai": "check"}, dead, dead, False)
+        status, out = chat_turn({"scheme": scheme, "message": "а скидку сделаете?", "ai": "check"}, dead, dead, False)
         self.assertEqual(status, 200)
         self.assertIn("not reachable", out["ai_error"])
         self.assertTrue(out["messages"])                               # the bot answered alone
@@ -437,11 +472,11 @@ class AuditFixTests(unittest.TestCase):
 
 
 class SchemeV9Tests(unittest.TestCase):
-    """VERSION 9 (schemes/zaselenie_v9.json, replaced by v10): passport -> "write «я на месте»"; on site -> the full
+    """VERSION 9 rules, checked on the current schemes/zaselenie.json: passport -> "write «я на месте»"; on site -> the full
     instruction, only then the payment (7 minutes); no receipt -> the owner is told; no codes before the guest is on site."""
 
     def setUp(self):
-        self.scheme = json.loads(Path(__file__).resolve().parents[2].joinpath("schemes", "zaselenie_v9.json")
+        self.scheme = json.loads(Path(__file__).resolve().parents[2].joinpath("schemes", "zaselenie.json")
                                  .read_text(encoding="utf-8"))
         self.data = {"nights": 2, "debt": 3000, "checkin": "Ключи в сейфе", "codes": "дверь 4821", "wifi": "w / 1"}
 
@@ -484,8 +519,8 @@ class SchemeV9Tests(unittest.TestCase):
 
 
 class SchemeV10Tests(unittest.TestCase):
-    """VERSION 10 (schemes/zaselenie_v10.json, replaced by v11): passport -> full instruction -> payment (7 minutes) -> receipt check step
-    -> "Оплата получена" -> "можно заселяться" -> questions. 1 night keeps passport + receipt first."""
+    """VERSION 10 rules, checked on the current schemes/zaselenie.json: passport -> «я на месте» (v11) -> full instruction
+    -> payment (7 minutes) -> receipt check -> "Оплата получена" -> the bot waits for questions."""
 
     PAID = ["скинула чек", "оплатил, вот чек", "Оплатила", "я оплатил", "отправил чек об оплате",
             "всё оплачено, чек выше", "перевела деньги, держите чек", "готово, оплатил", "оплата прошла",
@@ -496,7 +531,7 @@ class SchemeV10Tests(unittest.TestCase):
     KNOWN_GAP = []                  # «перевёл остаток» was one: fixed in build_scheme_v10.py
 
     def setUp(self):
-        self.scheme = json.loads(Path(__file__).resolve().parents[2].joinpath("schemes", "zaselenie_v10.json")
+        self.scheme = json.loads(Path(__file__).resolve().parents[2].joinpath("schemes", "zaselenie.json")
                                  .read_text(encoding="utf-8"))
         self.data = {"nights": 2, "debt": 3000, "checkin": "Ключи в сейфе", "codes": "дверь 4821", "wifi": "w / 1"}
 
@@ -507,7 +542,9 @@ class SchemeV10Tests(unittest.TestCase):
         data = self.data if data is None else data
         session = new_session(self.scheme, data=data)
         session["state"] = "new_state_43"
-        return self.turn(session, data=data, event="passport_reader_passed")
+        out = self.turn(session, data=data, event="passport_reader_passed")
+        self.assertNotIn("дверь 4821", " ".join(out["messages"]))                   # codes only on site
+        return self.turn(out["session"], data=data, message="я на месте")
 
     def at_pay(self):
         out = self.after_passport()
@@ -541,8 +578,8 @@ class SchemeV10Tests(unittest.TestCase):
         out = self.turn(out["session"], event="payment_confirmed")
         text = " ".join(out["messages"])
         self.assertIn("Оплата получена", text)
-        self.assertIn("можно заселяться", text)
-        self.assertLess(text.index("можно заселяться"), text.index("вопрос"))
+        self.assertNotIn("заселяться", text)                                  # then the bot just waits
+        self.assertNotIn("вопрос", text)
         self.assertEqual(out["session"]["state"], "new_state_18")
         self.assertNotIn("дверь 4821", text)                                  # no second instruction
         self.assertNotIn("Инструкция по заселению", text)
@@ -559,8 +596,19 @@ class SchemeV10Tests(unittest.TestCase):
     def test_retry_second_receipt_passes(self):
         out = self.turn(self.at_retry()["session"], message="вот новый чек")
         out = self.turn(out["session"], event="payment_confirmed")
-        self.assertIn("можно заселяться", " ".join(out["messages"]))
+        self.assertEqual(out["messages"], ["Оплата получена, спасибо!"])
         self.assertEqual(out["session"]["state"], "new_state_18")
+
+    def test_waits_quietly_until_a_question(self):
+        out = self.turn(self.at_pay()["session"], message="оплатил, вот чек")
+        out = self.turn(out["session"], event="payment_confirmed")
+        for text in ("спасибо", "ок", "Хорошо, спасибо!", "понял", "👍"):
+            res = self.turn(out["session"], message=text)
+            self.assertEqual((res["messages"], res["session"]["state"]), ([], "new_state_18"), text)
+            self.assertNotIn("silent", res["trace"])                          # the owner is not called for it
+        res = self.turn(out["session"], message="есть вопрос")
+        self.assertEqual(res["session"]["state"], "new_state_19")
+        self.assertTrue(res["messages"])
 
     def test_timers_go_to_admin_state(self):
         self.assertEqual(self.turn(self.at_pay()["session"], event="payment_deadline")["session"]["state"],
@@ -580,7 +628,7 @@ class SchemeV10Tests(unittest.TestCase):
         self.assertEqual(out["session"]["state"], "v10_no_rest")
         self.assertNotIn("7 минут", " ".join(out["messages"]))
         out = self.turn(out["session"], data=data, event="payment_confirmed")
-        self.assertIn("можно заселяться", " ".join(out["messages"]))
+        self.assertEqual(out["messages"], [])
         self.assertEqual(out["session"]["state"], "new_state_18")
 
     def test_debt_unknown_goes_to_payment(self):
@@ -643,7 +691,7 @@ class SchemeV10Tests(unittest.TestCase):
         out = self.turn(out["session"], event="payment_confirmed", data={**self.data, "debt": 0})
         text = " ".join(out["messages"])
         self.assertNotIn("Оплата получена", text)
-        self.assertIn("можно заселяться", text)
+        self.assertEqual(text, "")
 
     def test_known_gap_phrases_documented(self):
         # a plausible guest phrase the rules miss today; when it starts to pass, move it to PAID
@@ -653,10 +701,10 @@ class SchemeV10Tests(unittest.TestCase):
 
 
 class SchemeV11Tests(unittest.TestCase):
-    """VERSION 11 (schemes/zaselenie_v11.json): codes ONLY after the guest writes «я на месте» (2+ nights)."""
+    """VERSION 11 rules, checked on the current schemes/zaselenie.json: codes ONLY after the guest writes «я на месте» (2+ nights)."""
 
     def setUp(self):
-        self.scheme = json.loads(Path(__file__).resolve().parents[2].joinpath("schemes", "zaselenie_v11.json")
+        self.scheme = json.loads(Path(__file__).resolve().parents[2].joinpath("schemes", "zaselenie.json")
                                  .read_text(encoding="utf-8"))
         self.data = {"nights": 2, "debt": 3000, "checkin": "Ключи в сейфе", "codes": "дверь 4821", "wifi": "w / 1"}
 
@@ -737,13 +785,12 @@ class SchemeV11Tests(unittest.TestCase):
 
 
 class SchemeV12Tests(unittest.TestCase):
-    """VERSION 12 (schemes/zaselenie_v12.json, replaced by v13: test_scheme_v13.py): the owner's rules, no emoji, address line; routing as in v11."""
+    """VERSION 12 rules, checked on the current schemes/zaselenie.json: the owner's rules, no emoji, address line."""
 
     SCHEMES = Path(__file__).resolve().parents[2] / "schemes"
 
     def setUp(self):
-        self.scheme = json.loads(self.SCHEMES.joinpath("zaselenie_v12.json").read_text(encoding="utf-8"))
-        self.v11 = json.loads(self.SCHEMES.joinpath("zaselenie_v11.json").read_text(encoding="utf-8"))
+        self.scheme = json.loads(self.SCHEMES.joinpath("zaselenie.json").read_text(encoding="utf-8"))
 
     def guest_texts(self):
         for st in self.scheme["states"]:
@@ -781,11 +828,11 @@ class SchemeV12Tests(unittest.TestCase):
         self.assertEqual(ids["address_line"]["type"], "text")
         self.assertEqual(ids["address_line"]["default"], "")
         states = {s["id"]: s for s in self.scheme["states"]}
-        for sid, tail in (("waiting_for_passprot", "после проверки паспорта."),
-                          ("new_state_5", "после проверки паспорта и оплаты.")):
+        for sid, tail in (("waiting_for_passprot", "когда проверим паспорт и вы будете на месте."),
+                          ("new_state_5", "когда проверим паспорт и оплату и вы будете на месте.")):
             say = states[sid]["say"]
             self.assertIn("{address_line} Код от ключницы пришлём", say)
-            self.assertTrue(say.rstrip().endswith("Код от ключницы пришлём " + tail), sid)
+            self.assertTrue(say.rstrip().endswith("Код от ключницы пришлём, " + tail), sid)
         data = {"nights": 2, "address_line": "Адрес: ул. Тверская, 1, этаж 5."}
         session = new_session(self.scheme, data=data)
         session["state"] = "new_state_12"
@@ -793,11 +840,3 @@ class SchemeV12Tests(unittest.TestCase):
         text = " ".join(out["messages"])
         self.assertIn("Адрес: ул. Тверская, 1, этаж 5.", text)
         self.assertNotIn("{", text)
-
-    def test_routing_identical_to_v11(self):
-        def route(s):
-            return ([x["id"] for x in s["states"]], s["initial_state"],
-                    [(t["id"], t["from"], t["event"], t.get("guard"), t["to"], t.get("auto"), t.get("set_facts"))
-                     for t in s["transitions"]],
-                    s["events"], s["guards"], s["timers"], s["actions"])
-        self.assertEqual(route(self.scheme), route(self.v11))

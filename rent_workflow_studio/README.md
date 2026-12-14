@@ -184,8 +184,8 @@ Claude Desktop (`claude_desktop_config.json`):
 
 ## Your graph, version 2 (26.11.2026)
 
-`schemes/zaselenie.json` is now version 2. It is built from `zaselenie_fixed.json` by `tools/build_scheme_v2.py`,
-which lists every change; your original is unchanged in `zaselenie_original_backup.json` (and in git: `git log`).
+`schemes/zaselenie.json` is now version 2. It was built from `zaselenie_fixed.json` by `tools/build_scheme_v2.py`.
+Older schemes and their build scripts are no longer in the folder, only in git (`git checkout 395ed61 -- <file>`).
 
 Test result: 83 of 83 phases and 187 of 187 arrows reached, 65 of 65 test chats end as expected, **0 errors** (the
 original had 2 arrows that could never be taken and ~50 steps the bot could not recognise). The 19 warnings left are
@@ -212,9 +212,9 @@ dashed arcs, questions answered on the spot are small loops. Arrows into phases 
 Перевод на администратора, "нет 18") are short stubs with a chip "→ Отменено"; the "All lines" button draws them in
 full. Hover a phase to see only its arrows. Labels show when you zoom in.
 
-## Your graph, version 1 (`schemes/zaselenie_fixed.json` and the report below)
+## Your graph, version 1 (`zaselenie_fixed.json`, now only in git)
 
-This is your file `logic_fix_n4.json`, made to run as a bot. Result of the test: 274 situations, all 64 phases reached, all 107 arrows taken, every situation can reach a final phase, 16 of 16 test chats ended as expected. `SCENARIO_TEST_REPORT.txt` has the full result with every chat.
+This is your file `logic_fix_n4.json`, made to run as a bot. Result of the test: 274 situations, all 64 phases reached, all 107 arrows taken, every situation can reach a final phase, 16 of 16 test chats ended as expected.
 
 **Live conditions added:** live data "Количество суток", "День недели заезда" (from the clock), "Час сейчас" (from the clock); conditions `stay_one_night` (`nights == 1`), `stay_two_plus` (`nights >= 2`), `arrival_weekend`, `arrival_weekday`. The six arrows after "Время, кол-во суток, день недели" are auto with these guards, so after "я на месте" the bot goes straight to the right request. The hour is known to the bot and the AI, but no arrow of your graph depends on it yet; add a guard such as `hour >= 23 or hour < 8` when you need one.
 

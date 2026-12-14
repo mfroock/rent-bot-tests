@@ -46,6 +46,23 @@ def deposit_text(tiers: list, nights) -> str:
     return deposit_for(tiers, nights) or deposit_tiers_text(tiers)
 
 
+def deposit_line(cfg: dict, nights) -> str:
+    """'Залог: 3000 ₽.' for the payment texts; '' when no deposit is needed or the nights are not known."""
+    try:
+        text = deposit_for(_tiers(cfg), nights)
+    except Exception:  # noqa: BLE001 - a hand-edited config.json: say nothing to the guest
+        return ""
+    return f"Залог: {text}." if text and text != NO_DEPOSIT else ""
+
+
+def payment_line(method: str) -> str:
+    """'Способ оплаты: перевод по СБП.' for the payment texts; '' when no method is chosen."""
+    m = str(method or "").strip()
+    if not m or m == UNKNOWN:
+        return ""
+    return f"Способ оплаты: {m}" + ("" if m[-1] in ".!?" or "://" in m.split()[-1] else ".")
+
+
 def work_hours_text(hours: dict) -> str:
     return f"с {hours['from']} до {hours['to']}"
 

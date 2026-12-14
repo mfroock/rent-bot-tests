@@ -5,7 +5,7 @@
   - the receipt checker (receipt_analyzer/service.py with its own venv) on http://127.0.0.1:8000, lines start with [receipts]
   - the passport checker (passport_analyzer/service.py with its own venv) on http://127.0.0.1:8002, lines [passports]
   - the local AI: Ollama is started when it is off and the text model is loaded, lines start with [ai]
-  - the guest inbox on http://127.0.0.1:18090/ with Chats, Editor, Debt, Owner and Receipts on the left
+  - the guest inbox on http://127.0.0.1:18090/ with Chats, Review, Docs, Owner, API keys, Editor and Settings on the left
 
 Ctrl+C (or closing the window) stops all of them. The old way (each folder's run.bat) still works.
 """

@@ -28,6 +28,7 @@ from __future__ import annotations
 from collections import deque
 
 from . import chat, live
+from .runtime import scheme_index
 from .schema import validate
 
 MAX_SITUATIONS = 50000
@@ -54,7 +55,6 @@ class _Exploration:
         self.states = {s["id"]: s for s in scheme["states"]}
         self.events = {e["id"]: e for e in scheme["events"]}
         self.transitions = {t["id"]: t for t in scheme["transitions"]}
-        self.live_ids = {g["id"] for g in live.computed_guards(scheme)}
 
         # start variants: every combination of live data (and start options) that gives different facts
         option_combos: list[list[str]] = [[]]
@@ -93,11 +93,12 @@ class _Exploration:
 
     def _explore(self) -> None:
         scheme = self.scheme
+        outgoing = scheme_index(scheme).outgoing
         queue = deque(self.starts)
         while queue:
             node = queue.popleft()
             for event in chat._machine(scheme, _session(node)).available_events():
-                arrows = [t for t in scheme["transitions"] if t["from"] == node[0] and t["event"] == event]
+                arrows = [t for t in outgoing.get(node[0], []) if t["event"] == event]
                 if all(t.get("auto") is True for t in arrows):
                     continue        # the bot takes auto steps by itself when their guard allows; nobody fires them
                 turn = {"session": _session(node), "event": event, "message": None, "image": None, "ai": None,

@@ -88,6 +88,7 @@
     if (!d.open) d.showModal();
   }
 
+  window.addEventListener('engineer-open', openWindow);      // the "Show test chats" button of the empty chat page
   document.addEventListener('keydown', (ev) => {
     if ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && !ev.altKey && (ev.key === 'E' || ev.key === 'e' || ev.code === 'KeyE')) {
       ev.preventDefault();

@@ -27,6 +27,7 @@ from pathlib import Path
 from . import apartments as apt_mod
 from . import owner_facts
 from . import stay as stay_mod
+from . import arrival as arrival_mod
 from . import avito as av
 from . import realty as rc
 from . import backup as backup_mod
@@ -82,6 +83,22 @@ def split_admin(text: str) -> tuple[str, str | None]:
     return (text[:m.start()] + text[m.end():]).strip(), reason
 
 
+MAX_MESSAGE = 1000                         # Avito cuts a longer text
+
+
+def join_messages(messages: list[str], limit: int = MAX_MESSAGE) -> list[str]:
+    """The texts of one turn as ONE message for the guest; a new message starts only when the limit is passed."""
+    out: list[str] = []
+    for m in messages:
+        if out:
+            joined = out[-1] + ("\n\n" if "\n" in out[-1] or "\n" in m else " ") + m
+            if len(joined) <= limit:
+                out[-1] = joined
+                continue
+        out.append(m)
+    return out
+
+
 def live_data(scheme: dict, now: dt.datetime | None = None) -> dict:
     """Defaults of the scheme's variables, with the clock-based ones (hour, weekday, ...) set to now."""
     now = now or dt.datetime.now()
@@ -117,10 +134,11 @@ class Engine:
         self.photos = photos_mod.GuestPhotos(self)         # guest photos are deleted after a few days
         self.doc_check = doc_check_mod.DocChecker(self)   # passport / receipt photos -> their checker services
         self.backups = backup_mod.Backups(self, self.media_dir.parent)   # daily copy of the data folder
+        self.arrival = arrival_mod.ArrivalStart(self)      # a booking for a later day: starts the check-in on that day
         self.stay = stay_mod.StayMessages(self)            # "have you left?" and the review request on check-out day
 
     # ---------- helpers ----------
-    def scheme(self, context: dict | None = None, passport: bool = False) -> dict:
+    def scheme(self, context: dict | None = None, passport: bool = False, public: bool = False) -> dict:
         """The scheme with the owner's instructions, the call-the-manager rule and this chat's booking details.
         passport: the passport is accepted AND the guest is on site (secrets_allowed): the apartment's "after passport"
         instructions (check-in, Wi-Fi, codes) are told to the AI only then."""
@@ -132,7 +150,7 @@ class Engine:
                 if v.get("id") in apt_mod.AFTER_FIELDS:
                     v.setdefault("private_until", ARRIVED)
         extra = [ADMIN_INSTRUCTION, self.my_rules_text(), av.context_text(context), rc.context_text(context),
-                 self.apartment_text(context, passport)]
+                 self.apartment_text(context, passport, public)]
         text = "\n".join(x for x in [(scheme.get("ai_instructions") or "").strip(), *extra] if x)
         scheme["ai_instructions"] = owner_facts.fill(text, owner_facts.values(cfg, context, av.scheme_data(context)))
         return scheme
@@ -147,7 +165,8 @@ class Engine:
     def housekeeping(self, now: float | None = None) -> None:
         """Called by the timer thread: delete old guest photos, make the daily backup. Errors never stop it."""
         for name, job in (("photos", lambda: self.photos.cleanup(now)), ("backup", lambda: self.backups.daily(now)),
-                          ("stay messages", lambda: self.stay.run(now))):
+                          ("stay messages", lambda: self.stay.run(now)),
+                          ("arrival day", lambda: self.arrival.run(now))):
             try:
                 job()
             except Exception as exc:  # noqa: BLE001
@@ -157,7 +176,16 @@ class Engine:
         """The scheme file as it is (no instructions added)."""
         return load_scheme(self.config.scheme_dir() / (self.config.get()["scheme"] + ".json"))
 
-    def turn_data(self, scheme: dict, context: dict | None, passport: bool = False) -> dict:
+    def _main_values(self, context: dict | None) -> dict:
+        """What the ready answers before the arrival day may tell (never codes)."""
+        cfg = self.config.get()
+        facts = owner_facts.values(cfg, context, av.scheme_data(context))
+        return {"check_in_time": cfg["avito"].get("check_in_time"), "check_out_time": cfg["avito"].get("check_out_time"),
+                "address": str((self.apartment_of(context) or {}).get("address") or "").rstrip(" ."),
+                "deposit_line": owner_facts.deposit_line(cfg, owner_facts.nights_of(context, av.scheme_data(context))),
+                "payment_line": owner_facts.payment_line(facts["payment_method"])}
+
+    def turn_data(self, scheme: dict, context: dict | None, passport: bool = False, public: bool = False) -> dict:
         """Live data for this turn: clock values, then what the booking tells (nights, arrival weekday, guests),
         and the chat's apartment (check-in, Wi-Fi, codes only once the passport is accepted)."""
         data = live_data(scheme)
@@ -167,8 +195,13 @@ class Engine:
         if "free_cancel" in avito_data and "free_cancel" in realty_data:     # both know: the stricter one counts
             known["free_cancel"] = min(avito_data["free_cancel"], realty_data["free_cancel"])
         known.update(owner_facts.values(self.config.get(), context, avito_data))
+        known["deposit_line"] = owner_facts.deposit_line(self.config.get(), owner_facts.nights_of(context, avito_data))
         known["address_line"] = ""                      # no apartment: empty, so the owner is told (_empty_fields)
-        known.update(apt_mod.live_values(self.apartment_of(context), passport))
+        known["payment_line"] = owner_facts.payment_line(known["payment_method"])
+        apt = self.apartment_of(context)
+        known.update(apt_mod.live_values(arrival_mod.public_apartment(apt) if public else apt, passport))
+        if public:
+            known.update({k: "" for k in arrival_mod.PRIVATE})
         data.update({k: v for k, v in known.items() if k in ids})
         # a test chat's own settings (Test message window) win over the clock and the booking
         data.update({k: v for k, v in (((context or {}).get("test") or {}).get("data") or {}).items() if k in ids})
@@ -215,10 +248,12 @@ class Engine:
                    and (not t.get("guard") or facts.get(t["guard"]) is True)     # only an arrow that can be taken now
                    and (t.get("set_facts") or {}).get(fact) is True for t in scheme.get("transitions") or [])
 
-    def apartment_text(self, context: dict | None, passport: bool = False) -> str:
-        """The owner's general instructions and this chat's apartment, for Qwen (never the private notes)."""
+    def apartment_text(self, context: dict | None, passport: bool = False, public: bool = False) -> str:
+        """The owner's general instructions and this chat's apartment, for Qwen (never the private notes).
+        public: before the arrival day, without codes, intercom, flat number and Wi-Fi."""
         try:
-            return apt_mod.prompt_text(self.apartment_of(context), self.apartments.general(),
+            apt = self.apartment_of(context)
+            return apt_mod.prompt_text(arrival_mod.public_apartment(apt) if public else apt, self.apartments.general(),
                                        self.apartments.general_after(), passport)
         except Exception as exc:  # noqa: BLE001
             print(f"apartments: {exc!r}", file=sys.stderr)
@@ -433,6 +468,10 @@ class Engine:
             chat["apartment"] = apt_mod.brief(self.apartment_of(chat["context"]))
             chat["apartment_manual"] = bool((chat["context"] or {}).get("apartment_id"))
             chat["payment_method"] = (chat["context"] or {}).get("payment_method") or ""
+            pay = self.config.get().get("payment") or {}
+            chat["payment_methods"] = list(pay.get("methods") or [])
+            day = arrival_mod.early(self.config.get(), chat["context"])
+            chat["waits_until"] = day.isoformat() if day and arrival_mod.not_started(self.store.session(chat["id"])) else ""
             chat["payment_default"] = ((self.config.get().get("payment") or {}).get("default_method")) or ""
             chat.update(self.stage_view(chat_id, chat["mode"]))
         return chat
@@ -661,8 +700,15 @@ class Engine:
         self._auto_debt(chat_id)
         context = av.apply_rules((self.store.chat(chat_id) or {}).get("context"), self.avito_times())
         passport = self.passport_accepted(self.store.session(chat_id), event)   # "after passport" instructions
+        early = None if event else arrival_mod.early(cfg, context)              # the arrival day is still ahead
+        waiting = bool(early) and arrival_mod.not_started(self.store.session(chat_id))
+        if early:
+            passport = False
         try:
-            scheme = self.scheme(context, self.secrets_allowed(self.store.session(chat_id), event))
+            scheme = self.scheme(context, not early and self.secrets_allowed(self.store.session(chat_id), event), waiting)
+            if early:
+                scheme = arrival_mod.limit(scheme, early, started=not waiting,
+                                           answer=arrival_mod.main_answer(message, self._main_values(context)))
         except (SchemeError, OSError, ValueError) as exc:
             self.notify(chat_id, "error", f"The scheme '{cfg['scheme']}' cannot be loaded, nobody answers this guest: {exc}")
             return
@@ -672,7 +718,7 @@ class Engine:
         try:
             session = self.store.session(chat_id)
             before = (session or {}).get("state")
-            data = self.turn_data(scheme, context, passport)
+            data = self.turn_data(scheme, context, passport, waiting)
             if session:
                 session["data"] = {**(session.get("data") or {}), **data}
             try:
@@ -713,7 +759,8 @@ class Engine:
                 messages.append(clean)
         if messages:
             reasons += self._empty_fields(scheme, data, trace)
-            if self._codes_too_early(scheme, out.get("session"), data, messages):
+            if self._codes_too_early(scheme, out.get("session"), data, messages) \
+                    or (waiting and arrival_mod.leaks(self.apartment_of(context), messages)):
                 messages = []                                  # the last check, whoever wrote the text
                 reasons.append("a reply with the door codes was NOT sent: the guest has not written that they are on "
                                "site. Check the scheme, or answer the guest yourself")
@@ -749,7 +796,7 @@ class Engine:
             # a passport/receipt photo: the checker answers in a few seconds, not "sorry, I did not understand"
             self.note(chat_id, "Photo sent to the automatic check (the bot's 'did not understand' reply was not sent)")
             messages, fallback = [], False
-        for m in messages:
+        for m in join_messages(messages):
             self.deliver(chat, by, m)
 
         if ai_down:
@@ -785,7 +832,7 @@ class Engine:
         said = " ".join(arrows.get(step.get("transition"), "") + " " + (says.get(step.get("to"), "")
                         if step.get("from") != step.get("to") else "")  # a same-phase arrow does not repeat the state text
                         for step in trace.get("steps") or [])
-        empty = [v["id"] for v in wf_live.variables(scheme) if v.get("type") == "text"
+        empty = [v["id"] for v in wf_live.variables(scheme) if v.get("type") == "text" and v.get("optional") is not True
                  and "{" + v["id"] + "}" in said and not str(data.get(v["id"]) or "").strip()]
         return [f"the apartment has no {', '.join(empty)} (fill it on the Owner page or check the chat's apartment): "
                 "the guest got the text without it"] if empty else []
@@ -803,7 +850,7 @@ class Engine:
             elif verdict == "took_over" or (trace.get("reply_by") == "ai" and not trace.get("to")):
                 outcome = "ai_took_over"
             elif trace.get("to"):
-                outcome = "understood" if out.get("messages") else "silent"
+                outcome = "understood" if out.get("messages") or trace.get("quiet") else "silent"
             elif trace.get("rule_ambiguous"):
                 outcome = "ambiguous"
             else:
@@ -982,7 +1029,12 @@ class Engine:
         if state not in states:
             return {"phase": {"id": state, "name": state, "started": bool(session)}, "steps": [], "timers": [],
                     "error": "this phase is not in the scheme any more: restart the scenario"}
-        facts = (session or {}).get("facts") or dict(scheme.get("initial_facts") or {})
+        # the live conditions (prepaid_yes, nights, ...) as the next turn will see them, also before the first message
+        context = av.apply_rules(chat.get("context"), self.avito_times())
+        now_session = {"facts": dict((session or {}).get("facts") or scheme.get("initial_facts") or {}),
+                       "data": {**((session or {}).get("data") or {}), **self.turn_data(scheme, context)}}
+        wf_live.apply(scheme, now_session)
+        facts = now_session["facts"]
         seen, steps = set(), []
         for t in scheme["transitions"]:
             ev = events.get(t["event"]) or {}

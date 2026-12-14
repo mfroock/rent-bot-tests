@@ -19,6 +19,8 @@ import sys
 import time
 from pathlib import Path
 
+from .stages import BY_NUMBER
+
 PRIVATE = {"codes", "checkin", "wifi", "after_notes"}        # never added to a text that did not have them
 END = "=== КОНЕЦ ==="
 BLOCK = re.compile(r"^=== ([0-9a-f]{10}) ===[ \t]*\n(.*?)^=== КОНЕЦ ===[ \t]*$", re.M | re.S)
@@ -29,8 +31,9 @@ HEAD = """ОТВЕТЫ БОТА
 Схема: {name}
 
 КАК ПРАВИТЬ
-1. Меняйте только текст под строкой «ОТВЕТ:». Строки с === и «Когда» не трогайте.
+1. Меняйте только текст под строкой «ОТВЕТ:». Остальные строки не трогайте.
 2. Слова в скобках, например {{codes}} или {{debt}}, бот заменяет сам. Оставьте их как есть.
+   Ответы идут по шагам гостя: от брони до выезда.
 3. Один ответ может работать в нескольких местах: правка изменит его везде.
 4. Сохраните файл (кодировка UTF-8, как обычно в Блокноте).
 5. В редакторе бота нажмите «Load answers», выберите файл, проверьте и нажмите «Save».
@@ -58,17 +61,36 @@ def _has_text(holder: dict, field: str) -> bool:
     return isinstance(holder.get(field), str) and bool(holder[field].strip())
 
 
+def _examples(scheme: dict) -> dict[int, list[str]]:
+    """id of a transition -> what the guest writes to get it (the simple phrases of its rule)."""
+    events = {e["id"]: e for e in scheme.get("events") or []}
+    out = {}
+    for t in scheme.get("transitions") or []:
+        e = events.get(t.get("event")) or {}
+        if e.get("source") == "customer":
+            out[id(t)] = ["фото" if m == "[photo]" else m for m in e.get("match") or []
+                          if m == "[photo]" or not re.match(r"re:|\[", m)][:4]
+    return out
+
+
 def export(scheme: dict) -> str:
     groups: dict[str, dict] = {}
+    examples = _examples(scheme)
     for holder, field, where, stage in _items(scheme):
         if _has_text(holder, field):
-            g = groups.setdefault(_key(holder[field]), {"text": holder[field].strip(), "where": [], "stage": stage})
+            g = groups.setdefault(_key(holder[field]), {"text": holder[field].strip(), "where": [], "stage": stage, "guest": []})
             g["where"].append(where)
             g["stage"] = min(g["stage"], stage)
-    out = [HEAD.format(name=scheme.get("name") or "")]
+            g["guest"] += [x for x in examples.get(id(holder), []) if x not in g["guest"]]
+    out, step = [HEAD.format(name=scheme.get("name") or "")], None
     for key, g in sorted(groups.items(), key=lambda kv: kv[1]["stage"]):       # stable: the graph's order in a stage
+        if min(g["stage"], 99) != step:
+            step = min(g["stage"], 99)
+            title = f"ШАГ {step}. {BY_NUMBER[step]['name']}" if step in BY_NUMBER else "ОСТАЛЬНОЕ"
+            out.append(f"{'#' * 70}\n#  {title}\n{'#' * 70}\n")
         more = f" (и ещё мест: {len(g['where']) - 3})" if len(g["where"]) > 3 else ""
-        out.append(f"=== {key} ===\nКогда: " + "; ".join(g["where"][:3]) + more + f"\nОТВЕТ:\n{g['text']}\n{END}\n")
+        guest = "Гость пишет, например: " + ", ".join(f"«{x}»" for x in g["guest"][:5]) + "\n" if g["guest"] else ""
+        out.append(f"=== {key} ===\nКогда: " + "; ".join(g["where"][:3]) + more + f"\n{guest}ОТВЕТ:\n{g['text']}\n{END}\n")
     return "\n".join(out)
 
 

@@ -345,9 +345,8 @@ body[data-view]:not([data-view=chats]) #shell > #app { display: none; }
   #shell > #app, .view { flex: 1; min-height: 0; }
   #rail { width: auto; height: 58px; flex-direction: row; justify-content: space-around; padding: 2px 4px calc(2px + env(safe-area-inset-bottom));
     border-right: 0; border-top: 1px solid var(--line); }
-  .rail-btn { width: auto; flex: 1 0 54px; max-width: 96px; padding: 5px 0 4px; }
-  #rail { overflow-x: auto; scrollbar-width: none; }   /* 8 buttons: scroll sideways on narrow phones */
-  #rail::-webkit-scrollbar { display: none; }
+  .rail-btn { width: auto; flex: 1 1 0; min-width: 0; max-width: 96px; padding: 5px 0 4px; }   /* up to 7 share the width */
+  .rail-gap { display: none; }
   body.open[data-view=chats] #rail { display: none; }
 }
 
@@ -360,6 +359,9 @@ body[data-view]:not([data-view=chats]) #shell > #app { display: none; }
 .apt-menu > button span { min-width: 0; overflow-wrap: anywhere; }
 .apt-check { width: 14px; flex: none; color: var(--accent); font-weight: 700; }
 @media (max-width: 480px) { .apt-pill { max-width: 96px; padding: 5px 8px; font-size: 12px; } }
+#payMenu input { flex: 1; min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font: inherit; }
+/* on a phone the head wraps and the pills are at the left: a menu that hangs from the pill's right edge leaves the screen */
+@media (max-width: 760px) { #aptMenu, #payMenu { position: fixed; left: 12px; right: 12px; top: 96px; width: auto; } }
 @media (min-width: 761px) and (max-width: 900px) { .apt-pill { max-width: 130px; padding: 5px 9px; font-size: 12.5px; } }
 
 /* Test message: booking, apartment and time */
@@ -571,7 +573,6 @@ dialog input:focus, dialog select:focus, dialog textarea:focus,
 #input::placeholder { color: var(--muted); opacity: 1; }
 .send-btn { box-shadow: var(--shadow-sm); }
 .send-btn:disabled { opacity: .45; }
-#emptyState .pill { padding: 6px 16px; font-size: 14px; }
 
 /* ---------- info panel ---------- */
 #info { box-shadow: var(--shadow); }
@@ -739,7 +740,7 @@ dialog input[type=text], dialog input[type=password], dialog input[type=number],
 .msg.out { border-bottom-right-radius: var(--r-sm); }
 .msg.failed { box-shadow: 0 0 0 1.5px var(--bad); }
 .typing-bubble { border-radius: var(--r-lg); box-shadow: 0 0 0 1px var(--in-line); }
-.pill, .day.pill, #emptyState .pill, .view-empty .pill { border-radius: var(--r-sm); box-shadow: none; }
+.pill, .day.pill, .view-empty .pill { border-radius: var(--r-sm); box-shadow: none; }
 .note.pill { border-radius: var(--r-sm); }
 #helpBanner { box-shadow: inset 3px 0 0 var(--ai); }
 #phaseBar { border-radius: var(--r-md); }
@@ -779,6 +780,64 @@ body .ow-tab { border-radius: var(--r-md); }
 body .chip { border-radius: var(--r-sm); }
 #debtResult .amount, #infoBody .amount { font-size: 24px; }
 .rev-btns button { border-radius: var(--r-md); min-height: 40px; padding-block: 0; }
+
+/* rail: daily work on top, setup at the bottom; the rail's windows look like its views */
+.rail-gap { flex: 1; }
+.rail-btn { min-height: 52px; font-size: 12px; }
+.rail-btn > span:not(.count) { white-space: nowrap; }
+/* counters sit on the corner of the icon, not over it */
+#btnBell { margin-right: 6px; }
+#btnBell .count { top: -6px; right: -10px; min-width: 16px; height: 16px; padding: 0 4px; line-height: 16px; font-size: 11px; }
+.hint, .docs-photos figcaption { font-size: 12.5px; opacity: 1; color: var(--muted); text-wrap: pretty; }
+/* 32px controls (D-001) keep a 40px hit area */
+.icon-btn::after { content: ""; position: absolute; inset: -4px; }
+
+/* no chat selected: what to do next */
+.empty-card { max-width: 380px; padding: 16px; text-align: center; }
+.empty-card h2 { margin: 0 0 4px; font-size: 18px; }
+.empty-card p { margin: 0 0 16px; color: var(--muted); font-size: 14px; text-wrap: pretty; }
+.empty-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.empty-btns [hidden] { display: none; }
+
+/* Docs window: tabs and their panels */
+#dlgDocs { width: min(1120px, calc(100vw - 32px)); }
+#docsTabs { display: flex; flex: none; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; box-shadow: none; }
+#docsTabs button { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
+#docsTabs button:hover { color: var(--text); background: var(--hover); }
+#docsTabs button.on { color: var(--accent-text); border-bottom-color: var(--accent); }
+#docsTabs button:focus-visible, .docs-panel:focus-visible { outline-offset: -2px; }
+#docsError:not(:empty) { padding: 12px 20px 0; }
+.docs-panel { flex: 1; min-height: 0; overflow: auto; padding: 14px 20px 18px; }
+.docs-panel[hidden] { display: none; }
+.docs-check { display: flex; padding: 0; }
+.docs-check > .hint { padding: 14px 20px; }
+.docs-check iframe { flex: 1; width: 100%; border: 0; background: var(--side); }
+.docs-off { margin: auto; max-width: 420px; padding: 24px 16px; text-align: center; }
+.docs-off p { margin: 4px 0 16px; color: var(--muted); font-size: 14px; text-wrap: pretty; }
+#docsBackupNow { margin-top: 12px; }
+@media (max-width: 760px) {
+  #dlgDocs { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+  #docsTabs { padding: 0 6px; }
+  #docsTabs button { padding: 0 10px; font-size: 13px; }
+  .rail-btn { min-height: 0; font-size: 11.5px; }
+}
+#docsList { margin-top: 10px; }
+/* Settings is long: Save stays in view */
+#dlgSettings .dlg-btns { position: sticky; bottom: 0; margin: 0 -20px -18px; padding: 10px 20px; background: var(--popup); border-top: 1px solid var(--line); }
+/* phones: the guest's name on the first line, every chat button on the second; the help text keeps its width */
+@media (max-width: 480px) {
+  #docsTabs { gap: 0; padding: 0; }
+  #docsTabs button { flex: 1 0 auto; padding: 0 4px; }
+  #convHead { flex: none; flex-wrap: wrap; row-gap: 6px; padding: 6px; }
+  #convHead .head-text { flex: 1 1 calc(100% - 180px); }
+  #convHead > #btnBack, #convHead > #headAvatar, #convHead > .head-text { order: -2; }
+  #convHead > #btnInfo, #convHead > .menu-wrap:has(#btnChatMenu) { order: -1; }
+  #convHead #headAvatar { display: block; }
+  #convHead .mode-btn, #convHead .debt-btn, #convHead .apt-pill { padding-inline: 8px; font-size: 12.5px; }
+  #helpBanner { flex-wrap: wrap; }
+  #helpBanner { flex: none; }
+  #helpBanner .txt { flex: 1 1 calc(100% - 60px); }
+}
 
 /* ---------- engineer mode (engineer.js): engineer-only parts are hidden from everyday users ---------- */
 body:not(.engineer) [data-engineer] { display: none !important; }

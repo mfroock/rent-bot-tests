@@ -155,6 +155,9 @@ def describe(scheme: dict, data: dict, facts: dict | None = None) -> str:
 def fill(text: str, scheme: dict, data: dict) -> str:
     """Replace {variable_id} in a bot text with the current value."""
     by_id = {v["id"]: v for v in variables(scheme)}
+    for vid, v in by_id.items():                # "optional": true = an empty value leaves no extra space behind
+        if v.get("optional") is True and not str(option_label(v, data.get(vid)) or "").strip():
+            text = re.sub(r"( ?)\{" + vid + r"\}( ?)", lambda m: " " if m.group(1) and m.group(2) else "", text)
     return re.sub(r"\{([a-z][a-z0-9_]*)\}",
                   lambda m: option_label(by_id[m.group(1)], data.get(m.group(1))) if m.group(1) in by_id else m.group(0), text)
 

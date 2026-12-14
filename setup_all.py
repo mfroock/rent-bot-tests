@@ -33,7 +33,6 @@ RC_DIR = HERE / "rc-bot"
 TESSERACT_PATHS = (r"C:\Program Files\Tesseract-OCR\tesseract.exe", r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe")
 GIT_PATHS = (r"C:\Program Files\Git\cmd\git.exe", r"C:\Program Files (x86)\Git\cmd\git.exe")
 RUS_URL = "https://github.com/tesseract-ocr/tessdata/raw/main/rus.traineddata"
-RDOCS_GIT = "git+https://github.com/protei300/RussianDocsOCR.git"
 PARTS = ("settings", "tesseract", "debt", "receipts", "passports", "checks")
 
 # what --from copies from an older version: (path, is a folder)

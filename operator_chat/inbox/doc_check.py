@@ -55,7 +55,6 @@ WARNINGS = {"glare_detected": "glare", "blur_detected": "blurry", "screen_photo_
             "printed_copy_suspected": "printed copy", "low_confidence": "not sure it is a passport"}
 FIELDS = {"last_name": "surname", "first_name": "name", "series": "series", "number": "number",
           "birth_date": "birth date"}
-SETTING = {"passport": "passport_check", "receipt": "receipt_check"}
 
 
 class CheckError(Exception):

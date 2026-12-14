@@ -5,7 +5,7 @@
   2. UNIT TESTS every part's own tests, each with its own Python (venv) as start.bat uses     (--no-unit: skip)
   3. GUEST      a NEW test chat "Selftest HH:MM:SS" on the RUNNING inbox, like a real guest from «Здравствуйте»:
                 booking messages -> passport photo -> automatic passport check -> «я на месте» -> instruction with
-                codes -> payment -> receipt photo -> automatic receipt check -> «можно заселяться»   (--no-guest: skip)
+                codes -> payment -> receipt photo -> automatic receipt check -> «Оплата получена»   (--no-guest: skip)
                 Test chats never send anything to Avito/Telegram/WhatsApp. A check that waits for the owner is
                 approved by this test (it says so in the report). Photos: the first image in
                 passport_analyzer\\test_passports and receipt_analyzer\\test_receipts, or --passport / --receipt.
@@ -400,7 +400,7 @@ def guest_test(rep: Report, inbox: Inbox, passport: Path | None, receipt: Path |
             return
         texts = [m.get("text") or "" for m in g.messages() if m.get("sender") in ("bot", "ai")][before:]
         joined = " ".join(texts)
-        rep.add(part, PASS if "можно заселяться" in joined else FAIL, "«можно заселяться»",
+        rep.add(part, PASS if "Оплата получена" in joined else FAIL, "«Оплата получена»",
                 " / ".join(t[:70] for t in texts[-3:]))
     except Exception as exc:  # noqa: BLE001 - reported with where it stopped
         rep.add(part, FAIL, "guest test stopped", f"{type(exc).__name__}: {exc}")

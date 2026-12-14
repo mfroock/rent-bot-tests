@@ -15,6 +15,7 @@ from tests.test_apartments import FULL
 from tests.test_inbox import Base
 
 TIERS = [{"max_nights": 1, "amount": 5000}, {"max_nights": 2, "amount": 3000}]
+DEFAULT_TIERS = [{"max_nights": 2, "amount": 3000}]           # fewer than 3 days: 3000 ₽
 PLACEHOLDER_TEXT = "ТЕЛ {admin_phone} | ОПЛАТА {payment_method} | ЗАЛОГ {deposit} | ЧАСЫ {work_hours}"
 
 
@@ -32,8 +33,9 @@ class ConfigTests(Base):
         c = self.config.get()
         self.assertEqual(c["admin_phone"], "")
         self.assertEqual(c["work_hours"], {"from": "08:00", "to": "24:00"})
-        self.assertEqual(c["payment"], {"default_method": ""})
-        self.assertEqual(c["deposit"]["tiers"], TIERS)
+        self.assertEqual(c["payment"], {"default_method": "", "methods": ["Перевод по СБП", "Перевод на карту"]})
+        self.assertEqual(c["arrival"], {"wait": True, "start_time": "10:00"})
+        self.assertEqual(c["deposit"]["tiers"], DEFAULT_TIERS)
         self.assertEqual((c["avito"]["check_in_time"], c["avito"]["check_out_time"]), ("14:00", "11:00"))
         self.assertTrue(c["stay_messages"]["enabled"])
         self.assertEqual(c["stay_messages"]["review_after_hours"], 3)
@@ -63,7 +65,7 @@ class ConfigTests(Base):
         for change in bad:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.config.update(change)
-        self.assertEqual(self.config.get()["deposit"]["tiers"], TIERS)                    # nothing half-saved
+        self.assertEqual(self.config.get()["deposit"]["tiers"], DEFAULT_TIERS)            # nothing half-saved
         self.config.update({"deposit": {"tiers": [{"max_nights": n, "amount": 1} for n in range(1, 21)]}})   # 20 is fine
 
 
@@ -89,11 +91,11 @@ class FactsTests(Base):
         self.set_instructions()
         self.config.update({"admin_phone": "+7 900 111-22-33", "payment": {"default_method": "СБП на +7 900"}})
         text = self.engine.scheme(ctx(nights=1))["ai_instructions"]
-        self.assertIn("ТЕЛ +7 900 111-22-33 | ОПЛАТА СБП на +7 900 | ЗАЛОГ 5000 ₽ | ЧАСЫ с 08:00 до 24:00", text)
+        self.assertIn("ТЕЛ +7 900 111-22-33 | ОПЛАТА СБП на +7 900 | ЗАЛОГ 3000 ₽ | ЧАСЫ с 08:00 до 24:00", text)
         self.assertNotIn("{deposit}", text)
         self.assertIn("ЗАЛОГ 3000 ₽", self.engine.scheme(ctx(nights=2))["ai_instructions"])
         self.assertIn("ЗАЛОГ не нужен", self.engine.scheme(ctx(nights=4))["ai_instructions"])
-        self.assertIn("на 1 ночь — 5000 ₽", self.engine.scheme(None)["ai_instructions"])   # nights unknown
+        self.assertIn("до 2 ночей — 3000 ₽", self.engine.scheme(None)["ai_instructions"])   # nights unknown
 
     def test_empty_phone_and_payment_and_chat_override(self):
         self.set_instructions()
@@ -128,6 +130,34 @@ class RobustnessTests(Base):
         self.engine.scheme(ctx(nights=1))                                                   # does not raise
         data["deposit"] = None
         self.assertEqual(owner_facts.values(data, None)["deposit"], "не нужен")
+
+
+class DepositLineTests(Base):
+    """The deposit in the payment texts: 3000 ₽ for fewer than 3 days, nothing for longer or unknown stays."""
+
+    def say(self, state, nights):
+        from workflow_builder import live
+        scheme = self.engine.load_base_scheme()
+        data = self.engine.turn_data(scheme, ctx(nights=nights) if nights else None)
+        text = next(s["say"] for s in scheme["states"] if s["id"] == state)
+        warned = self.engine._empty_fields(scheme, data, {"steps": [{"from": "a", "to": state}]})
+        return live.fill(text, scheme, data), [w for w in warned if "deposit_line" in w]
+
+    def test_by_nights(self):
+        for state in ("new_state_5", "new_state_6", "v10_no_rest"):
+            for nights in (1, 2):
+                self.assertIn("Залог: 3000 ₽.", self.say(state, nights)[0], (state, nights))
+            for nights in (3, 10, None):
+                text, warned = self.say(state, nights)
+                self.assertNotIn("алог", text, (state, nights))
+                self.assertEqual(warned, [])
+                self.assertNotIn("{", text)
+                self.assertNotIn("  ", text)
+                self.assertNotIn(" \n", text)
+                self.assertEqual(text, text.rstrip())
+
+    def test_broken_settings_say_nothing(self):
+        self.assertEqual(owner_facts.deposit_line({"deposit": {"tiers": [5]}}, 1), "")
 
 
 class AddressLineTests(Base):

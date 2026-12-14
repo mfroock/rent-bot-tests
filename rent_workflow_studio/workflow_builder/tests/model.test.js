@@ -1,7 +1,7 @@
 const assert = require('assert');
 const M = require('../ui/model.js');
 const fs = require('fs');
-const ex = JSON.parse(fs.readFileSync(__dirname + '/../examples/apartment_checkin.json', 'utf8'));
+const ex = JSON.parse(fs.readFileSync(__dirname + '/../templates/apartment_checkin.json', 'utf8'));
 
 const s = M.normalize(JSON.parse(JSON.stringify(ex)));
 const laid = M.ensureLayout(s);

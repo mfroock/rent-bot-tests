@@ -50,8 +50,11 @@ DEFAULTS = {
     # have its own). deposit.tiers: the deposit by nights, sorted; a stay longer than the last tier needs none.
     "admin_phone": "",
     "work_hours": {"from": "08:00", "to": "24:00"},
-    "payment": {"default_method": ""},
-    "deposit": {"tiers": [{"max_nights": 1, "amount": 5000}, {"max_nights": 2, "amount": 3000}]},
+    "payment": {"default_method": "", "methods": ["Перевод по СБП", "Перевод на карту"]},   # methods: the list in the chat
+    # A booking for a later day: until then the bot only answers questions (no passport, payment or codes); on the
+    # arrival day at start_time (Moscow) it starts the check-in (ai_trigger auto) or tells the operator
+    "arrival": {"wait": True, "start_time": "10:00"},
+    "deposit": {"tiers": [{"max_nights": 2, "amount": 3000}]},
     # Messages to the guest on the check-out day: "have you left?" at check_out_time + check_out_after_minutes, then one
     # review request review_after_hours later. Only real chats, only when the AI answers by itself (ai_trigger auto);
     # otherwise the operator is told once.
@@ -125,6 +128,13 @@ def _check_owner_facts(new: dict) -> None:
     if not isinstance(m, str) or len(m) > 500:
         raise ValueError("the payment method must be text of at most 500 characters")
     new["payment"]["default_method"] = m.strip()
+    ms = new["payment"]["methods"]
+    if not isinstance(ms, list) or len(ms) > 20 or not all(isinstance(x, str) and len(x) <= 500 for x in ms):
+        raise ValueError("payment types must be a list of at most 20 texts, each at most 500 characters")
+    new["payment"]["methods"] = list(dict.fromkeys(x.strip() for x in ms if x.strip()))
+    if not isinstance(new["arrival"]["wait"], bool):
+        raise ValueError("arrival: wait must be true or false")
+    new["arrival"]["start_time"] = _hhmm(new["arrival"]["start_time"], "arrival: start time")
     tiers = new["deposit"]["tiers"]
     if not isinstance(tiers, list) or len(tiers) > 20:
         raise ValueError("deposit: tiers must be a list of at most 20 tiers")

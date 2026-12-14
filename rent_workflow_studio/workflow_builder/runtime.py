@@ -38,7 +38,20 @@ class FireResult:
     actions: list[str]  # action ids to perform: transition actions first, then on_enter of the new state
 
 
-_VALID: dict[int, tuple] = {}     # id(scheme) -> (scheme, shape): schemes already checked as valid
+class SchemeIndex:
+    """Lookups of one valid scheme, built once: a big scheme has hundreds of arrows and every step needs them."""
+
+    def __init__(self, scheme: dict):
+        self.parts = [scheme.get(k) for k in _PARTS]     # keeps the lists alive, so _shape's ids are never reused
+        self.states = {s["id"]: s for s in scheme["states"]}
+        self.events = {e["id"]: e for e in scheme["events"]}
+        self.transitions = {t["id"]: t for t in scheme["transitions"]}
+        self.outgoing: dict[str, list[dict]] = {}        # state id -> its arrows, in the scheme's order
+        for t in scheme["transitions"]:
+            self.outgoing.setdefault(t["from"], []).append(t)
+
+
+_VALID: dict[int, tuple] = {}     # id(scheme) -> (scheme, shape, SchemeIndex): schemes already checked as valid
 _VALID_LOCK = threading.Lock()
 _PARTS = ("states", "events", "transitions", "guards", "actions", "timers", "variables")
 
@@ -48,7 +61,7 @@ def _shape(scheme: dict) -> tuple:
 
 
 def forget_valid(scheme: dict | None = None) -> None:
-    """Code that edits a scheme IN PLACE (same object, same list sizes) calls this so it is checked again.
+    """Code that edits a scheme IN PLACE (same object, same list sizes) calls this so it is checked and indexed again.
     The editor and the inbox load a new object for every saved scheme, so they do not need it."""
     with _VALID_LOCK:
         if scheme is None:
@@ -57,32 +70,34 @@ def forget_valid(scheme: dict | None = None) -> None:
             _VALID.pop(id(scheme), None)
 
 
-def _check_valid(scheme: dict) -> None:
-    """validate() is slow on big schemes (4 ms) and the bot makes a machine for every step: remember a valid scheme
+def scheme_index(scheme: dict) -> SchemeIndex:
+    """The lookups of a scheme; an invalid scheme raises. validate() is slow on big schemes (4 ms) and the bot makes a machine for every step: remember a valid scheme
     (the same object with the same lists and sizes) and check it again when it changed. A full content fingerprint
     was measured: it is almost as slow as validate(), so it is not used."""
     shape = _shape(scheme)
     with _VALID_LOCK:
         hit = _VALID.get(id(scheme))
     if hit and hit[0] is scheme and hit[1] == shape:
-        return
+        return hit[2]
     result = validate(scheme)
     if not result.ok:
         raise WorkflowError("invalid scheme:\n- " + "\n- ".join(result.errors))
+    index = SchemeIndex(scheme)
     with _VALID_LOCK:
         if len(_VALID) > 64:
             _VALID.clear()
-        _VALID[id(scheme)] = (scheme, shape)
+        _VALID[id(scheme)] = (scheme, shape, index)
+    return index
 
 
 class StateMachine:
     def __init__(self, scheme: dict, *, guards: dict[str, Callable[[Any], bool]] | None = None,
                  actions: dict[str, Callable[[Any], None]] | None = None, state: str | None = None):
-        _check_valid(scheme)
+        self._index = scheme_index(scheme)
         self.scheme = scheme
         self._guards = guards or {}
         self._actions = actions or {}
-        self._states = {s["id"]: s for s in scheme["states"]}
+        self._states = self._index.states
         if state is not None and state not in self._states:
             raise WorkflowError(f"unknown state {state!r}")
         self.state: str = state if state is not None else scheme["initial_state"]
@@ -92,7 +107,7 @@ class StateMachine:
         return bool(self._states[self.state].get("terminal", False))
 
     def _outgoing(self) -> list[dict]:
-        return [t for t in self.scheme["transitions"] if t["from"] == self.state]
+        return self._index.outgoing.get(self.state, [])
 
     def available_events(self) -> list[str]:
         seen: list[str] = []

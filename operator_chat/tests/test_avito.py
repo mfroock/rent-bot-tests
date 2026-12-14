@@ -155,7 +155,7 @@ class AvitoTests(Base):
 
     def test_guest_message_booking_and_reply(self):
         self.poll()                                          # first connection
-        self.fake.guest_says("Здравствуйте, хочу снять")
+        self.fake.guest_says("Здравствуйте, а скидку сделаете?")
         self.fake.guest_says("свой ответ", direction="out", author=1)
         self.assertEqual(self.poll(), 1)
         chat = self.store.chat_by_external("avito", "c1")

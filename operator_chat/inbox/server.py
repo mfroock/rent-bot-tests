@@ -122,7 +122,7 @@ APT_RE = re.compile(r"^/api/apartments(?:/([a-z0-9][a-z0-9_-]{0,63})(/preview)?)
 CHAT_APT_RE = re.compile(r"^/api/chats/(\d+)/apartment$")
 CHAT_PAY_RE = re.compile(r"^/api/chats/(\d+)/payment$")
 # settings only the owner changes when an owner password is set (they decide money, guest data and what the AI says)
-OWNER_SETTINGS = ("photos", "backup", "my_rules", "admin_phone", "work_hours", "payment", "deposit", "stay_messages")
+OWNER_SETTINGS = ("photos", "backup", "my_rules", "admin_phone", "work_hours", "payment", "deposit", "stay_messages", "arrival")
 OWNER_MAX_FAILS = 5           # wrong owner passwords in a row before every further wrong one locks the API ...
 OWNER_LOCK_SECONDS = 60       # ... for this long (answer 429)
 
@@ -811,9 +811,6 @@ def make_handler(engine, poller=None, avito_poller=None):
                 elif body[k] != now[k]:
                     return True
             return False
-
-        def _owner_ok(self) -> bool:
-            return self._owner_auth() is None
 
         def _engineer_refused(self):
             """None when this request may use the engineer tools, else (status, answer)."""
