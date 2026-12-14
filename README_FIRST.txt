@@ -69,7 +69,7 @@ PASSPORT CHECK IN THE CHAT (29.11.2026)
   Settings -> Owner review: "Read passport photos with the passport checker" and "Approve by itself" (both on).
   The checker needs ~1.5 GB of memory with its models (start.bat starts it).
 
-VERSION 7.2: the passport checker inside the app (button "Passports" on the left)
+VERSION 7.2: the passport checker inside the app (Docs on the left -> Passport check)
   - Reads the main spread of a Russian passport: name, birth date and place, series/number, issue date, code, issued by.
   - Says when it is NOT the main spread (registration page, foreign passport, other document), when fields are missing
     (and which), and warns about glare, blur, a photo of a screen, a printed copy, and fields that fail the
@@ -91,7 +91,7 @@ VERSION 7.2: the passport checker inside the app (button "Passports" on the left
 
 VERSION 7.1 «ЧЕКИ» (29.11.2026)
 
-VERSION 7.1: the receipt checker inside the app (button "Receipts" on the left)
+VERSION 7.1: the receipt checker inside the app (Docs on the left -> Receipt check)
   - Recognises a transfer screenshot or a PDF receipt: amount, bank, recipient, phone, date.
   - Accuracy test: "Run the test" sends every file of receipt_analyzer\test_receipts through the checker and compares
     it with receipt_analyzer\ground_truth.json (green = at or above the target, 80 %). Each run is kept in History
@@ -130,7 +130,7 @@ VERSION 6.1 (inbox): My rules, guest photos deleted after 3 days, daily backups,
   - Settings -> My rules (all apartments): deposit, early check-in, pets, ... Qwen answers guests by them; what is
     not written there it does not promise, it calls you.
   - Settings -> Guest photos: passport and receipt photos are deleted after 3 days (0 = never). Before that: the
-    "Docs" button on the left lists every guest with photos, when each is deleted, and "Download .zip".
+    "Docs" button on the left -> Guest files lists every guest with photos, when each is deleted, and "Download .zip".
     A photo whose review is still open is kept until you decide.
   - Settings -> Backups: every day a copy of the chats and settings goes to operator_chat\backup
     (inbox-backup-<date>.zip, newest 14 kept; guest photos and passwords are NOT in it). Docs -> "Make a backup now".
@@ -201,8 +201,10 @@ Old versions
     git log --oneline                     list of versions
     git checkout original -- <file>       the file as it was before today
     git checkout master -- <file>         back to the newest
-  Your original scheme is also in rent_workflow_studio\schemes\zaselenie_original_backup.json,
-  and the earlier fixed one in zaselenie_fixed.json.
+  Since 13.12.2026 only the scheme the bot uses is kept: rent_workflow_studio\schemes\zaselenie.json. The older schemes
+  (zaselenie_v3 ... v12, zaselenie_fixed, zaselenie_original_backup) and the tools\build_scheme_v*.py scripts named in
+  the notes of old versions are in git. To get one back:
+    git checkout 395ed61 -- rent_workflow_studio/schemes/zaselenie_v12.json
 
 Details: README.md in each folder (sections "RealtyCalendar debt", "Phase and steps", "Your graph, version 2").
 
@@ -229,7 +231,7 @@ Owner list and test chats with your own settings
   Owner → "All apartments": a list of all your apartments with what is filled in before/after the passport, what is
   missing for check-in (address, check-in instructions, Wi-Fi, codes), the Avito ids and how many chats each has.
   Filters All / Active / Inactive / Not ready, search, and "Download list (.csv)" (without Wi-Fi, codes or private notes).
-  Chats → menu → Test message → "Apartment, booking and time": choose the apartment, check-in date, nights, guests,
+  Chats → Test message (the bubble with a plus next to the search; hidden until Ctrl+Shift+E) → "Apartment, booking and time": choose the apartment, check-in date, nights, guests,
   the hour "now", the debt and every other live data field of your scheme. Empty = the real value. The test chat keeps
   its settings (open the window again to change them); tick "Start this test chat from the first step" to begin again.
   Real guests' chats are never affected.
@@ -237,10 +239,6 @@ Owner list and test chats with your own settings
 VERSION 4 (28.11.2026) - what was new (version 5 below builds on it)
   schemes\zaselenie.json is now VERSION 4A, the fixed scheme. The bot and the inbox use it with no settings change.
     4A: the 7-minute payment after the passport check is a surcharge (доплата); the instruction comes after it.
-    4B: schemes\zaselenie_v4b.json - no second payment, the instruction right after the passport check.
-        To use 4B: in operator_chat\config.json set  "scheme": "zaselenie_v4b"
-    The scheme before today is schemes\zaselenie_v3.json. tools\build_scheme_v4.py builds 4A and 4B from it and
-    lists every change.
   Fixed in the scheme: no useless weekday split; questions can be asked at once; the arrival time is not asked twice;
     timeouts for 1 night and for every "please resend"; "under 18" goes to the admin instead of cancelling; cancel
     after payment and hard questions before payment go to the admin; the debt question works in more phases.

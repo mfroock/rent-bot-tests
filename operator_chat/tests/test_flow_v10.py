@@ -1,6 +1,6 @@
 """Scheme version 10 through the inbox Engine, with fake checkers (no models, no real photos: a 1x1 PNG):
 passport photo -> auto-approved -> instruction + payment text -> receipt photo -> new_state_51 -> receipt check ->
-"можно заселяться" + questions; a receipt below the debt waits for the owner (approve -> ready, decline -> retry)."""
+"Оплата получена", then it waits for questions; a receipt below the debt waits for the owner (approve -> ready, decline -> retry)."""
 from __future__ import annotations
 
 import base64
@@ -49,9 +49,17 @@ class FlowV10Tests(CheckBase):
         instr = [i for i, t in enumerate(texts) if "Инструкция по заселению" in t]
         pay = [i for i, t in enumerate(texts) if "7 минут" in t]
         self.assertTrue(instr and pay, texts)
-        self.assertLess(instr[0], pay[0])
+        self.assertEqual(instr[0], pay[0])                           # one message: the instruction, then the payment
+        self.assertLess(texts[pay[0]].index("Инструкция по заселению"), texts[pay[0]].index("7 минут"))
         self.debt(cid, debt)
         return cid
+
+    def test_texts_of_one_turn_are_one_message(self):
+        from inbox.engine import join_messages
+        self.assertEqual(join_messages([]), [])
+        self.assertEqual(join_messages(["a", "b", "c"]), ["a b c"])
+        self.assertEqual(join_messages(["a\nb", "c"]), ["a\nb\n\nc"])
+        self.assertEqual(join_messages(["x" * 990, "y" * 20]), ["x" * 990, "y" * 20])     # Avito cuts after 1000
 
     def test_full_flow_clean_receipt_is_ready_to_check_in(self):
         cid = self.to_receipt_step()
@@ -62,9 +70,9 @@ class FlowV10Tests(CheckBase):
         [r] = self.engine.reviews.list()                             # approved by itself: only left to look at
         self.assertEqual((r["kind"], len(r["photos"])), ("file", 2))
         new = "\n".join(self.bot_texts(cid)[before:])
-        self.assertIn("можно заселяться", new)
-        self.assertIn("вопрос", new)
-        self.assertLess(new.index("можно заселяться"), new.index("вопрос"))
+        self.assertIn("Оплата получена", new)
+        self.assertNotIn("заселяться", new)                          # then the bot just waits for questions
+        self.assertNotIn("вопрос", new)
         self.assertNotIn("Инструкция по заселению", new)             # no second instruction
         self.assertEqual(self.state(cid), "new_state_18")
 
@@ -77,11 +85,11 @@ class FlowV10Tests(CheckBase):
         [r] = [x for x in self.engine.reviews.list() if x["kind"] != "file"]
         self.assertEqual(r["kind"], "receipt")
         self.assertIn("less than the debt", r["check"]["text"])
-        self.assertNotIn("можно заселяться", "\n".join(self.bot_texts(cid)[before:]))
+        self.assertNotIn("Оплата получена", "\n".join(self.bot_texts(cid)[before:]))
         out = self.engine.reviews.decide(r["id"], True)
         self.assertTrue(out["approved"])
         self.engine.wait_idle()
-        self.assertIn("можно заселяться", "\n".join(self.bot_texts(cid)[before:]))
+        self.assertIn("Оплата получена", "\n".join(self.bot_texts(cid)[before:]))
         self.assertEqual(self.state(cid), "new_state_18")
 
     def test_receipt_below_debt_owner_declines_guest_is_asked_again(self):
@@ -96,4 +104,4 @@ class FlowV10Tests(CheckBase):
         self.assertEqual(self.state(cid), "v10_receipt_retry")
         new = "\n".join(self.bot_texts(cid)[before:])
         self.assertIn("пришлите чек ещё раз", new)
-        self.assertNotIn("можно заселяться", new)
+        self.assertNotIn("Оплата получена", new)

@@ -63,7 +63,7 @@ class EngineTests(Base):
     def test_manual_trigger_waits_for_the_operator(self):
         self.config.update({"ai_trigger": "manual"})
         chat = self.guest("Здравствуйте")
-        self.guest("хочу снять квартиру")
+        self.guest("а скидку сделаете?")
         msgs = self.store.messages(chat["id"])
         self.assertEqual([m["sender"] for m in msgs], ["client", "client"])     # nobody answered
         self.assertEqual(self.sent, [])
@@ -94,6 +94,8 @@ class EngineTests(Base):
 
     def test_bot_answers_by_the_scheme(self):
         chat = self.guest("Здравствуйте, хочу снять квартиру")
+        self.assertEqual((self.sent, self.kinds()), ([], []))                 # booked: the bot waits for a question
+        self.guest("а скидку сделаете?")
         msgs = self.store.messages(chat["id"])
         self.assertEqual(msgs[0]["sender"], "client")
         self.assertTrue(any(m["sender"] == "bot" for m in msgs[1:]), msgs)
@@ -124,11 +126,11 @@ class EngineTests(Base):
     def test_qwen_down(self):
         self.config.update({"ai_mode": "check"})
         self.engine = self.make_engine(ScriptedQwen(error="cannot reach the assistant"))
-        chat = self.guest("бронь готова")
+        chat = self.guest("а скидку сделаете?")
         self.assertEqual(chat["needs_admin"], 1)                       # the operator is told Qwen is down
         self.assertIn("not reachable", self.store.notifications()[0]["text"])
         self.assertTrue(self.sent)                                     # but the bot still answered with its text
-        self.assertIn("бронь", self.sent[0][2].lower())
+        self.assertIn("скидок", self.sent[0][2].lower())
 
     def test_manager_takes_over_and_gives_back(self):
         chat = self.guest("хочу снять")
@@ -169,7 +171,7 @@ class EngineTests(Base):
         def fail(*a):
             raise SendError("bot was blocked by the user")
         self.engine.sender = fail
-        chat = self.guest("хочу снять")
+        chat = self.guest("а скидку сделаете?")
         failed = [m for m in self.store.messages(chat["id"]) if m["status"] == "failed"]
         self.assertTrue(failed and "blocked" in failed[0]["error"])
         self.assertIn("error", self.kinds())
@@ -216,7 +218,7 @@ class HttpTests(Base):
 
     def test_ai_reply_endpoint(self):
         self.config.update({"ai_trigger": "manual"})
-        cid = self.guest("Здравствуйте, хочу снять квартиру")["id"]
+        cid = self.guest("Здравствуйте, а скидку сделаете?")["id"]
         status, body = self.call(f"/api/chats/{cid}/ai", {})
         self.assertEqual(status, 200, body)
         self.engine.wait_idle()
@@ -256,7 +258,7 @@ class HttpTests(Base):
         self.assertEqual(self.call("/webhook/whatsapp?hub.mode=subscribe&hub.verify_token=no&hub.challenge=42")[0], 403)
         payload = {"entry": [{"changes": [{"value": {
             "contacts": [{"wa_id": "79001234567", "profile": {"name": "Pavel"}}],
-            "messages": [{"from": "79001234567", "type": "text", "text": {"body": "хочу снять"}}]}}]}]}
+            "messages": [{"from": "79001234567", "type": "text", "text": {"body": "а скидку сделаете?"}}]}}]}]}
         self.assertEqual(json.loads(self.call("/webhook/whatsapp", payload)[1]), {"received": 1})
         self.engine.wait_idle()
         self.assertEqual(self.store.chat_by_external("whatsapp", "79001234567")["title"], "Pavel")

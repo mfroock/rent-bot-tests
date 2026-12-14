@@ -51,9 +51,13 @@ desktop.ini
 
 # --- stage chat test output ---
 stage_test_reports/
+selftest_reports/
 
 # --- notes written in the editor's chat ---
 rent_workflow_studio/schemes/notes/
 
 # --- Qwen chats with itself ---
 qwen_chats/
+
+# --- automatic copies of the scheme made before each change ---
+rent_workflow_studio/schemes/zaselenie_before_*.json

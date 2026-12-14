@@ -13,7 +13,7 @@ from workflow_builder.generator import extract_json
 from workflow_builder.server import serve
 from workflow_builder.tests.fake_llm import FakeLLM
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "apartment_checkin.json"
+EXAMPLE = Path(__file__).resolve().parent.parent / "templates" / "apartment_checkin.json"
 
 
 def good():

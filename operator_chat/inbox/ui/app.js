@@ -142,10 +142,15 @@
     const items = visibleChats();
     list.replaceChildren(...items.map(chatRow));
     if (!items.length) {
-      list.append(h('div', { class: 'empty-list' }, [chats.size
-        ? 'No chats here.'
-        : 'No chats yet. Connect Telegram or WhatsApp in Settings, or send a Test message from the menu.']));
+      list.append(h('div', { class: 'empty-list' }, [query || filter !== 'all' ? 'No chats match.' : 'No guest chats yet.']));
     }
+    // the empty page on the right says what to do next
+    const all = Array.from(chats.values()); const seen = all.some(shown);
+    $('emptyTitle').textContent = seen ? 'Select a chat' : 'No guest chats yet';
+    $('emptyText').textContent = seen ? 'Pick a guest on the left to read the chat and answer.'
+      : 'Guests appear here once Avito or a messenger is connected.' + (all.length ? ' Test chats are hidden.' : '');
+    $('emptyTools').hidden = seen || isEngineer();
+    document.querySelector('.empty-btns [data-goto-view]').hidden = seen;
   }
 
   // ---------- conversation ----------
@@ -287,6 +292,7 @@
       : h('span', { class: 'pill', html: ROBOT + (aiTrigger === 'manual'
         ? '<span>The AI answers only when you press "AI reply". Or write a message to talk yourself.</span>'
         : '<span>The AI assistant answers. Write a message or press "Take over" to talk yourself.</span>') }));
+    if (c.waits_until) strip.append(h('span', { class: 'pill', id: 'waitPill' }, ['Arrival ' + ddmm(c.waits_until) + ': until then the bot only answers questions']));
     $('input').placeholder = c.mode === 'manager' ? 'Message' : 'Message (sending takes the chat over)';
     renderBooking(c);
     renderApartment(c);
@@ -343,21 +349,23 @@
 
   // ---------- the chat's payment method (default: Settings) ----------
   const payBtn = h('button', { id: 'btnPay', class: 'apt-pill', onclick: (ev) => { ev.stopPropagation(); togglePayBox(); } });
-  const payInput = h('input', { type: 'text', maxlength: 500, placeholder: 'перевод по СБП на номер …', style: 'width:100%' });
-  const payMsg = h('span', { class: 'hint' });
-  const payMenu = h('div', { id: 'payMenu', class: 'popup right apt-menu', hidden: true }, [
-    h('div', { class: 'popup-head' }, [h('b', {}, ['Payment method of this chat'])]),
-    h('div', { style: 'padding:6px 12px;display:flex;flex-direction:column;gap:6px' }, [payInput,
-      h('span', { class: 'hint' }, ['Empty = the default of Settings. The AI tells guests only this method.']),
-      h('div', { style: 'display:flex;gap:8px;align-items:center' }, [h('button', { class: 'primary', onclick: () => savePayment(payInput.value) }, ['Save']),
-        h('button', { class: 'ghost', onclick: () => savePayment('') }, ['Use default']), payMsg])]),
-  ]);
+  const payMenu = h('div', { id: 'payMenu', class: 'popup right apt-menu', hidden: true });
   payMenu.addEventListener('click', (ev) => ev.stopPropagation());
+  payMenu.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') { closePopups(); payBtn.focus(); return; }
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    const items = [...payMenu.querySelectorAll('button, input')];
+    const at = items.indexOf(document.activeElement);
+    ev.preventDefault();
+    items[(at + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+  });
+  let payMsg = h('span', { class: 'error' });
   $('convHead').insertBefore(h('div', { class: 'menu-wrap' }, [payBtn, payMenu]), $('btnInfo'));
   function renderPayment(c) {
-    payBtn.textContent = '💳 ' + (c.payment_method ? 'own' : 'default');
+    const method = c.payment_method || c.payment_default;
+    payBtn.textContent = '💳 ' + (method || 'Payment type');
     payBtn.classList.toggle('none', !c.payment_method);
-    payBtn.title = 'Payment method: ' + (c.payment_method || c.payment_default || 'not set (the administrator will tell)') + '. Click to change.';
+    payBtn.title = 'Payment type: ' + (method || 'not chosen (the administrator will tell)') + (c.payment_method ? '' : method ? ' (default)' : '') + '. Click to choose.';
     if (!payMenu.hidden && payMenu.dataset.chat !== String(c.id)) payMenu.hidden = true;
   }
   function togglePayBox() {
@@ -366,11 +374,23 @@
     const c = chats.get(current);
     if (!was || !c) return;
     payMenu.dataset.chat = String(c.id);
-    payInput.value = c.payment_method || '';
-    payInput.placeholder = c.payment_default || 'перевод по СБП на номер …';
-    payMsg.textContent = '';
+    const own = c.payment_method || '';
+    const list = [...(c.payment_methods || [])];
+    if (own && !list.includes(own)) list.push(own);
+    const row = (on, kids, pick) => h('button', { 'aria-pressed': on ? 'true' : 'false', onclick: pick },
+      [h('span', { class: 'apt-check' }, [on ? '✓' : '']), h('span', {}, kids)]);
+    const input = h('input', { type: 'text', maxlength: 500, 'aria-label': 'Another payment type', placeholder: 'СБП на номер +7 …', style: 'width:100%' });
+    const add = () => { if (input.value.trim()) savePayment(input.value); else input.focus(); };
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); add(); } });
+    payMsg = h('span', { class: 'error' });
+    payMenu.replaceChildren(
+      h('div', { class: 'popup-head' }, [h('b', {}, ['Payment type'])]),
+      row(!own, ['Default', h('br'), h('small', { class: 'hint' }, [c.payment_default || 'not set in Settings'])], () => savePayment('')),
+      ...list.map((m) => row(own === m, [m], () => savePayment(m))),
+      h('div', { style: 'padding:8px 12px;display:flex;flex-direction:column;gap:6px' }, [
+        h('div', { style: 'display:flex;gap:8px;align-items:center' }, [input, h('button', { class: 'ghost', onclick: add }, ['Use'])]), payMsg]));
     payMenu.hidden = false;
-    payInput.focus();
+    (payMenu.querySelector('[aria-pressed="true"]') || input).focus();
   }
   async function savePayment(text) {
     const chatId = current;
@@ -876,7 +896,6 @@
   // ---------- menus and dialogs ----------
   function closePopups() { document.querySelectorAll('.popup').forEach((p) => { p.hidden = true; }); }
   function toggle(id) { const p = $(id); const was = p.hidden; closePopups(); p.hidden = !was; }
-  $('btnMenu').addEventListener('click', (ev) => { ev.stopPropagation(); toggle('menu'); });
   $('btnBell').addEventListener('click', (ev) => { ev.stopPropagation(); toggle('bellPanel'); });
   $('btnChatMenu').addEventListener('click', (ev) => { ev.stopPropagation(); toggle('chatMenu'); });
   document.addEventListener('click', (ev) => { if (!ev.target.closest('.popup')) closePopups(); });
@@ -886,12 +905,13 @@
     notifications.forEach((n) => { n.read = 1; });
     renderBell();
   });
-  $('menu').addEventListener('click', (ev) => {
-    const act = ev.target.closest('button') && ev.target.closest('button').dataset.act;
+  document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => {
     closePopups();
-    if (act === 'test' && isEngineer()) openTest();
-    if (act === 'settings') openSettings();
-  });
+    const what = b.dataset.open;
+    if (what === 'test' && isEngineer()) openTest();
+    if (what === 'settings') openSettings();
+    if (what === 'tools') window.dispatchEvent(new Event('engineer-open'));
+  }));
   $('chatMenu').addEventListener('click', async (ev) => {
     const act = ev.target.closest('button') && ev.target.closest('button').dataset.act;
     closePopups();
@@ -1046,6 +1066,9 @@
       $('setWorkFrom').value = (s.work_hours && s.work_hours.from) || '08:00';
       $('setWorkTo').value = (s.work_hours && s.work_hours.to) || '24:00';
       $('setPayMethod').value = (s.payment && s.payment.default_method) || '';
+      $('setPayMethods').value = ((s.payment && s.payment.methods) || []).join('\n');
+      $('setArrivalWait').checked = !s.arrival || s.arrival.wait !== false;
+      $('setArrivalTime').value = (s.arrival && s.arrival.start_time) || '10:00';
       $('setDepositTiers').value = ((s.deposit && s.deposit.tiers) || []).map((t) => t.max_nights + ': ' + t.amount).join('\n');
       const sm = s.stay_messages || {};
       $('setStayOn').checked = sm.enabled !== false;
@@ -1178,7 +1201,9 @@
         my_rules: { text: $('setMyRules').value },
         admin_phone: $('setAdminPhone').value.trim(),
         work_hours: { from: $('setWorkFrom').value || '08:00', to: $('setWorkTo').value.trim() || '24:00' },
-        payment: { default_method: $('setPayMethod').value.trim() },
+        payment: { default_method: $('setPayMethod').value.trim(),
+          methods: $('setPayMethods').value.split('\n').map((x) => x.trim()).filter(Boolean) },
+        arrival: { wait: $('setArrivalWait').checked, start_time: $('setArrivalTime').value || '10:00' },
         deposit: { tiers },
         stay_messages: { enabled: $('setStayOn').checked,
           check_out_after_minutes: $('setStayMin').value === '' ? 5 : Number($('setStayMin').value),

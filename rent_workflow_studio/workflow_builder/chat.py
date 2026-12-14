@@ -33,7 +33,7 @@ from typing import Any
 
 from . import live
 from .generator import Completer, extract_json, strip_think
-from .runtime import InvalidTransition, StateMachine, WorkflowError
+from .runtime import InvalidTransition, StateMachine, WorkflowError, scheme_index
 
 MAX_AUTO_STEPS = 25
 HISTORY_IN_PROMPT = 16
@@ -109,7 +109,7 @@ def _history_text(session: dict) -> str:
 
 
 def _customer_events(scheme: dict, session: dict) -> list[dict]:
-    events = _by_id(scheme["events"])
+    events = scheme_index(scheme).events
     return [events[e] for e in _machine(scheme, session).available_events()
             if (events[e].get("source") or "customer") == "customer"]
 
@@ -137,6 +137,7 @@ ENDINGS = sorted(["ами", "ями", "ого", "его", "ому", "ему", "�
                   "ы", "и", "е", "о"], key=len, reverse=True)
 
 
+@functools.lru_cache(maxsize=8192)
 def _split_ending(word: str) -> tuple[str, str]:
     for e in ENDINGS:
         if word.endswith(e) and len(word) - len(e) >= 4:
@@ -389,8 +390,9 @@ def _guard_ok(tr: dict, facts: dict) -> bool:
 def _apply(turn: dict, scheme: dict, tr: dict, auto: bool) -> None:
     """Move the session along one transition and collect its facts, actions and fixed texts."""
     session, trace = turn["session"], turn["trace"]
-    states = _by_id(scheme["states"])
+    states = scheme_index(scheme).states
     session["state"] = tr["to"]
+    trace["quiet"] = tr.get("quiet") is True        # "thanks", "ok": understood, and no answer is wanted
     session.setdefault("path", []).append(tr["to"])
     session["path"] = session["path"][-MAX_HISTORY:]
     for gid, val in (tr.get("set_facts") or {}).items():
@@ -419,10 +421,11 @@ def transition_step(turn: dict, scheme: dict) -> dict:
         trace["refused"] = str(exc)
         return turn
     trace["from"] = r.from_state
-    _apply(turn, scheme, _by_id(scheme["transitions"])[r.transition_id], False)
+    index = scheme_index(scheme)
+    _apply(turn, scheme, index.transitions[r.transition_id], False)
     seen = {session["state"]}      # phases entered in this turn; coming back to one of them would loop forever
     for _ in range(MAX_AUTO_STEPS):
-        nxt = next((t for t in scheme["transitions"] if t["from"] == session["state"] and t.get("auto") is True
+        nxt = next((t for t in index.outgoing.get(session["state"], []) if t.get("auto") is True
                     and _guard_ok(t, session["facts"])), None)
         if nxt is None:
             break
@@ -485,6 +488,8 @@ def respond_step(turn: dict, scheme: dict, client: Completer | None = None) -> d
     messages, by = [], None
     if trace.get("says"):
         messages, by = list(trace["says"]), "bot"
+    elif trace.get("quiet") and "?" not in (turn.get("message") or ""):
+        pass                                        # the bot waits: neither the AI nor the fallback writes
     elif turn.get("ai") and (from_customer or (moved and trace.get("actions"))):
         messages, by = [_ai_reply(turn, scheme, client)], "ai"
         if not trace.get("ai"):

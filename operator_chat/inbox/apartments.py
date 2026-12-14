@@ -46,10 +46,8 @@ MAX_ALIASES = 50
 MAX_ALIAS = 200
 MAX_ITEM_IDS = 100
 MAX_APARTMENTS = 500
-MAX_PHASES = 200
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 RESERVED_IDS = {"general", "names", "settings", "phases"}
-LIVE_IDS = ("apartment", "apartment_address", "address_line", *BEFORE_FIELDS, *AFTER_FIELDS)
 REPLACE_TRIES = 5
 
 

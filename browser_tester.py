@@ -10,7 +10,7 @@ Report: tester_reports\\<date>\\report.txt + report.json + screenshots, saved af
 limit); Ctrl+C stops it at once — the report is written in both cases.   Test chats never send anything to Avito/Telegram/WhatsApp.
 
 Scenarios (asked at start, or --scenarios happy,problems,traps,random --guests 10 --ai both):
-  happy     one guest from «Здравствуйте» to «можно заселяться»
+  happy     one guest from «Здравствуйте» to «Оплата получена»
   problems  blurry passport, wrong page, not a receipt, receipt below the debt (twice -> administrator),
             pays before arriving, 1-night guest
   traps     discount, cancel terms, «ещё не оплатил», «будем через час», typos — the bot must not take a wrong step
@@ -469,7 +469,7 @@ class Tester:
         joined = self.arrive(g)
         self.ok("оплат" in joined.lower(), "payment request after the instruction")
         self.receipt(g, self.photos["receipt"])
-        self.ok(any("можно заселяться" in t for t in g.bot()), "«можно заселяться»", g.phase())
+        self.ok(any("Оплата получена" in t for t in g.bot()), "«Оплата получена»", g.phase())
 
     # ---------------- 2. problem guests
     def problems(self):
@@ -493,7 +493,7 @@ class Tester:
             self.receipt(g, self.photos["not_a_document"], expect_auto=False, decide=False)
             self.ok("ещё раз" in " ".join(g.bot()[-2:]), "the bot asks for the receipt again", g.phase())
             self.receipt(g, self.photos["receipt"], expect_auto=None, decide=True)
-            self.ok(any("можно заселяться" in t for t in g.bot()), "second receipt -> «можно заселяться»")
+            self.ok(any("Оплата получена" in t for t in g.bot()), "second receipt -> «Оплата получена»")
 
         g, phrases = self.new_guest("small-receipt", debt=self.amount * 2)
         self.rep.add(self.part, PASS, f"— receipt below the debt ({self.amount:.0f} ₽ of {self.amount * 2:.0f} ₽), twice", g.name)
@@ -556,7 +556,7 @@ class Tester:
             self.ok(now == before, f"payment step, «{text}»: no wrong step",
                     f"{before} -> {now}: " + " / ".join(t[:60] for t in texts))
         self.receipt(g, self.photos["receipt"], expect_auto=None)
-        self.ok(any("можно заселяться" in t for t in g.bot()), "after the traps the guest still checks in")
+        self.ok(any("Оплата получена" in t for t in g.bot()), "after the traps the guest still checks in")
 
     # ---------------- 4. random guests
     def random_guests(self, count: int):
